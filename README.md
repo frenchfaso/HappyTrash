@@ -1,6 +1,14 @@
 # Happy Trash
 
+[Gioca su GitHub Pages](https://frenchfaso.github.io/HappyTrash/)
+
 Apri [HappyTrash.html](./HappyTrash.html) in un browser moderno. Grafica, font e audio sono inclusi e funzionano offline. Su telefono gioca in orizzontale. Con WebGL 2 sono disponibili i modelli 3D. In sua assenza il gioco usa una grafica semplificata.
+
+## Installazione e gioco offline
+
+Apri il link HTTPS con una connessione attiva e lascia completare il primo caricamento. Su iPhone e iPad usa Safari, Condividi e Aggiungi alla schermata Home. Su Chrome usa Installa app o Aggiungi a schermata Home. Avvia il gioco dall’icona e provalo in modalità aereo. Il browser può liberare lo spazio offline se il dispositivo è pieno. I progressi sono locali e separati da quelli del server Wi-Fi e del file HTML.
+
+Ogni push su main esegue i test e pubblica solo dist con GitHub Actions. La build genera le icone dal bidone giallo, il manifest e il service worker di Google Workbox. I file del gioco, i font, il worker MIDI, il SoundFont e gli ambienti sono disponibili offline. Gli aggiornamenti entrano in uso dopo la chiusura delle finestre della versione precedente. Per provare la PWA in locale usa npm run build e poi npx vite preview su localhost. L’indirizzo HTTP della LAN resta utile per partite online.
 
 ## Comandi
 
