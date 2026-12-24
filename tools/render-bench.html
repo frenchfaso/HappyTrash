@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>Happy Trash · Render benchmark</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#082740;color:white;font:14px system-ui}
+#field,canvas,#world{position:absolute;inset:0;width:100%;height:100%}
+pre{position:relative;display:inline-block;background:#082740ed;padding:12px;margin:6px;border-radius:10px;font:12px monospace}
+</style>
+<div id="field"><canvas id="lake"></canvas><div id="world"></div></div>
+<pre id="report">Loading…</pre>
+<script type="module">
+import {scene,renderer,showScene,render} from '../src/scene.js'
+import {stages} from '../src/rules.js'
+import {trash} from '../src/art.js'
+import {landscape} from '../src/lake.js'
+
+const log=document.querySelector('#report')
+if(!renderer){
+  log.textContent='This benchmark requires WebGL 2.'
+  throw Error(log.textContent)
+}
+renderer.info.autoReset=false
+showScene(true)
+const {width:w,height:h}=renderer.domElement
+const frame=()=>new Promise(requestAnimationFrame)
+const results=[]
+const median=values=>values.toSorted((a,b)=>a-b)[Math.floor(values.length/2)]
+
+async function run(level){
+  const info=renderer.info
+  const stage=stages[level]
+  const g={level,stage,time:0,phase:'aim',t:0,aim:[0,0],items:[1,3,7,9].map(i=>trash[i]),index:0,loaded:0}
+  landscape(stage.scene)
+  const times=[],intervals=[]
+  let last=0,calls=0,tris=0,bytes=0
+  const buffers=new Set()
+  function countBuffer(a){
+    if(!a || buffers.has(a.array))return
+    buffers.add(a.array)
+    bytes+=a.array.byteLength
+  }
+  for(let i=-12;i<72;i++){
+    const stamp=await frame()
+    if(i===-1){
+      scene.traverseVisible(o=>{
+        const geo=o.geometry
+        if(!geo)return
+        for(const a of Object.values(geo.attributes))countBuffer(a)
+        countBuffer(geo.index)
+        countBuffer(o.instanceMatrix)
+        countBuffer(o.instanceColor)
+      })
+    }
+    g.time=6+i/60
+    info.reset()
+    const before=performance.now()
+    render(g)
+    const cost=performance.now()-before
+    if(i>=0){
+      times.push(cost)
+      intervals.push(stamp-last)
+      calls+=info.render.calls
+      tris+=info.render.triangles
+    }
+    last=stamp
+  }
+  // Measure rendering throughput independently of the display refresh cap.
+  // A readback at the end of each run waits for the GPU command queue.
+  const gl=renderer.getContext(),pixel=new Uint8Array(4),bursts=[]
+  const sync=()=>gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixel)
+  sync()
+  for(let j=0;j<5;j++){
+    const before=performance.now()
+    for(let i=0;i<12;i++){
+      g.time=7.2+(j*12+i)/60
+      render(g)
+    }
+    sync()
+    bursts.push((performance.now()-before)/12)
+  }
+  return {level:level+1,burst:median(bursts),ms:median(times),wall:median(intervals),calls:calls/72,tris:tris/72,mb:bytes/1048576}
+}
+const title='Happy Trash  '+w+' × '+h+'   /   72 frames per pass'
+const report=()=>log.textContent=title+'\nlevel  CPU ms  frame ms burst ms   calls    tris    MiB\n'+results.map(r=>
+  String(r.level).padEnd(7)+r.ms.toFixed(2).padStart(6)+r.wall.toFixed(2).padStart(10)+r.burst.toFixed(2).padStart(9)+r.calls.toFixed(1).padStart(8)+r.tris.toFixed().padStart(8)+r.mb.toFixed(2).padStart(7)).join('\n')
+for(const [level,stage] of stages.entries()){
+  if(stages[level+1]?.scene===stage.scene)continue
+  report()
+  log.textContent+='\nRendering level '+(level+1)
+  results.push(await run(level))
+}
+report()
+log.textContent+='\nComplete'
+</script>
+</html>

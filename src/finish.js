@@ -2,7 +2,8 @@ import * as T from 'three'
 
 // One shader per batch. Surface response travels with the vertices, even
 // after the handle, fasteners, enamel and timber have been merged.
-export const satin=0, enamel=1, rubber=2, alloy=3, timber=4, binWall=5, binLid=6, foil=7
+const satin=0, alloy=3, timber=4
+export const enamel=1, rubber=2, binWall=5, binLid=6, foil=7
 export function finishFor(color){
  if([0xaac1cc,0x557483,0x89b1bd,0x819bb0,0xffaf14].includes(color))return alloy
  if([0x14283c,0x182535,0x172130,0x162847,0x172c74].includes(color))return rubber

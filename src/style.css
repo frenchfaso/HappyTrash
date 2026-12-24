@@ -20,6 +20,7 @@ button svg{filter:drop-shadow(0 .08em #0736534d)}
 .spacer{flex:1}
 .place{display:flex;gap:.34em;align-items:center;font:400 clamp(14px,min(3.1cqh,3.8cqw),30px) var(--title);letter-spacing:.01em;text-shadow:0 2px #074f8390;background:#075e9db8;border:2px solid #fff9;border-radius:2em;padding:.35em .72em;box-shadow:0 3px #0039692b}
 .place svg{color:#ffdc3d}
+.version{position:absolute;right:max(2cqw,env(safe-area-inset-right));bottom:max(2cqh,env(safe-area-inset-bottom));padding:.18em .55em;border-radius:1em;font:900 clamp(11px,1.85cqh,15px)/1.2 Nunito,sans-serif;font-variant-numeric:tabular-nums;color:#fff;background:#102e5099;pointer-events:none}
 [data-id=language]{padding:.46em .62em}
 .off{filter:grayscale(.95)!important;position:relative}.off:after{content:'';position:absolute;width:82%;height:.18em;rotate:-45deg;background:#fff;box-shadow:0 2px var(--ink);border-radius:1em}
 .center{position:absolute;left:50%;translate:-50% -50%;text-align:center}

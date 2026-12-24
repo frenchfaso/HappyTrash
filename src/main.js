@@ -2,7 +2,7 @@ import './style.css'
 import {watchUpdates} from './updates'
 import {postcard} from './postcards'
 import {restore,available,perScene,recordResult,maxStars,nextOpen as firstMissing} from './progress.js'
-import {lang,tr,binNames,language,switchLanguage,itemName as localizedItem,languages,preference} from './language'
+import {lang,tr,binNames,language,switchLanguage,itemName as localizedItem,languages,preference,place} from './language'
 import {unit} from './layout'
 import {landscape} from './lake'
 import {bin,trash,colors,beachBall,gelatoIcon} from './art'
@@ -12,7 +12,7 @@ import {impactSpeed} from './physics'
 import {render,showScene,menu3D,sampleFrame} from './scene'
 import {options,unlock,fx,theme,impact} from './audio'
 import {sparePoints,spareBonus,canReachGoal,swapBall,canSwap,stages,deck,rating} from './rules'
-import {icon,btn,stars,route,place,guideHand} from './badges'
+import {icon,btn,stars,route,guideHand} from './badges'
 
 const ui=document.querySelector('main'),world=document.querySelector('#world')
 const itemName=o=>localizedItem(o,trash.indexOf(o))
@@ -75,6 +75,7 @@ function home(){
  landscape(0);theme(0);world.removeAttribute('aria-label');showScene(false);fromPause=false
  ui.innerHTML=`<div class="bar"><span class="place">${icon('pin')} Nago-Torbole</span><i class="spacer"></i><button data-id="language" aria-label="${tr('language')}" title="${tr('language')}">${lang.toUpperCase()}</button>${audioButtons()}</div>
  ${logo}
+ <small class="version">${ui.dataset.version}</small>
  <div class="bins center">${[0,1,2,3,4].map(i=>`<img alt="" style="rotate:${(i-2)*5}deg;animation-delay:-${i*.6}s" src="${bin(i)}">`).join('')}</div>
  <div class="actions center">${playBtn()}<div class="row">${btn('levels',tr('levels'),'map')}<button data-id="help" class="round" aria-label="${tr('help')}">?</button></div></div>`
  audioState()
@@ -289,7 +290,7 @@ function land(){
  }
  feedback()
 }
-const events={land,finish,gelato:()=>fx('leaf'),ready:()=>hud(false,false)}
+const events={land,finish,gelato:()=>fx('gelato'),ready:()=>hud(false,false)}
 function tick(now){
  requestAnimationFrame(tick)
  if(document.hidden||portrait.matches){last=now;return}

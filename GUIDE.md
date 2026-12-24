@@ -10,6 +10,10 @@ From level 3, tap the beach ball or press B to swap it in or out. It can remove 
 
 Each correct throw earns 100 points. A precise hit adds 50. Consecutive hits add 25 more per throw, up to 100. Pass through the triple-scoop gelato cone and hit the right bin in the same shot for 200 extra points once per level. Finish the level to keep the cone.
 
+## Check your version
+
+The small number at the bottom right of the main menu identifies the build running on your device, even offline. In `v1.0.0+42.1`, the part after `+` is the Pages workflow run and attempt. Compare the full number across devices. Local builds use `+dev`, `+local` or `+file`.
+
 ## Play offline
 
 Open [Happy Trash](https://frenchfaso.github.io/HappyTrash/) online and let it finish loading. On iOS, choose Share → Add to Home Screen in Safari. In Chrome, choose Install app or Add to Home screen. Open the installed game once online before going offline. The browser may clear cached files when storage runs low.
@@ -24,7 +28,7 @@ Use Node.js 24 and npm. Run `npm ci` and `npm run dev`. Run `npm test` to check 
 
 For Wi-Fi testing on a Mac, run `npm run lan` and open the printed address on the same network. The server uses the latest build or falls back to the standalone file. With FFmpeg installed, it prepares local MP3 backups in `tools/.runs/lan-audio/`. Use `?audio=compat` to test fallback playback or `?meter` to check the music signal. The meter uses no microphone. Stop the server with Ctrl+C.
 
-Performance comparisons require commit `ca8e08d`. Run `npm run bench` for median trajectory timings over five runs after two warmups. For rendering, run `npm run bench:render`, start the dev server and open `/tools/compare.html`. Rebuild after source changes and reload after resizing. Each pass renders 72 frames. Mobile sizing still uses the host GPU.
+Run `npm run bench` to time trajectories across the current campaign. Run `npm run bench:render` to launch a WebGL 2 benchmark of the last level of each location. Each pass measures 72 frames after warmup. Keep the tab visible and use the same viewport and hardware when comparing runs.
 
 ## Credits
 

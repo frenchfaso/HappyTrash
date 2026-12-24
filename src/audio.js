@@ -45,7 +45,7 @@ export function unlock(){
 export function fx(k){
  if(!ac||!options.sound)return
  const t=ac.currentTime
- if(k==='leaf'){note(987,.26,.055,t);note(1480,.29,.047,t+.065)}
+ if(k==='gelato'){note(987,.26,.055,t);note(1480,.29,.047,t+.065)}
  else if(k==='perfect'){[659,830,988,1318].forEach((n,i)=>note(n,.28,.052,t+.19+i*.064))}
  else if(k==='throw'){note(105,.14,.12,t,'triangle',540);note(770,.25,.08,t+.105,'sine',170)}
  else if(k==='pull')note(120,.23,.048,t,'triangle',310)

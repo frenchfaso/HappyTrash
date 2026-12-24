@@ -22,6 +22,13 @@ const manifest={
 }
 await writeFile('dist/manifest.webmanifest',JSON.stringify(manifest,null,2))
 const html=await readFile('dist/index.html','utf8')
+const version=html.match(/data-version="(v[^"]+)"/)?.[1]
+if(!version||process.env.PAGES_BUILD&&!version.endsWith('+'+process.env.PAGES_BUILD)){
+ throw Error('Missing or incorrect build number in dist/index.html')
+}
+if(process.env.GITHUB_STEP_SUMMARY){
+ await appendFile(process.env.GITHUB_STEP_SUMMARY,`Happy Trash **${version}**\n`)
+}
 await writeFile('dist/index.html',html.replace('</head>',`<link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="./icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">

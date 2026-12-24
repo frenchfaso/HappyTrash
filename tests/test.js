@@ -178,7 +178,7 @@ for(let i=0;i<trash.length;i++){
  assert.equal(glass.length,trash[i].id===1?1:0)
  if(glass.length)assert.ok(glass[0].material.transparent)
 }
-for(const [i,stage] of stages.entries()){
+for(const stage of stages){
  assert.ok(batchModel(binModel(stage.scene)).userData.lid.children.length)
  for(const [,,w,h,,type] of stage.blocks)assert.ok(obstacle(type,w,h).children.length)
  stage.lifts.forEach((h,i)=>{if(h)assert.ok(platform(stage.w,h,i).children.length)})

@@ -23,6 +23,8 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+        env:
+          PAGES_BUILD: ${{ github.run_number }}.${{ github.run_attempt }}
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist

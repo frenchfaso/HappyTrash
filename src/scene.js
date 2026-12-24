@@ -11,11 +11,12 @@ import {makeEffects} from './effects'
 import {binX} from './rules'
 import {slingY,point,top,tensionAt,rebound,groundY} from './physics'
 const host=document.querySelector('#world'),canvas=document.createElement('canvas')
-const scene=new T.Scene(),camera=new T.PerspectiveCamera(28,1,2,9000)
+export const scene=new T.Scene()
+const camera=new T.PerspectiveCamera(28,1,2,9000)
 const gl=canvas.getContext('webgl2',{alpha:true,antialias:true})
 let fallback
 if(!gl)fallback=await import('./flat')
-const renderer=gl?new T.WebGLRenderer({canvas,context:gl,alpha:true,antialias:true}):null
+export const renderer=gl?new T.WebGLRenderer({canvas,context:gl,alpha:true,antialias:true}):null
 if(gl){host.append(canvas);canvas.setAttribute('aria-label','Happy Trash 3D')}
 const key=new T.DirectionalLight(0xfffaf0,2.48)
 const ambient=new T.HemisphereLight(0xfffaff,0xabb9e9,1.54)

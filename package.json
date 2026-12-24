@@ -8,7 +8,7 @@
     "lan": "node tools/lan-audio.js && node tools/lan.js",
     "build": "vite build && node tools/standalone.js && node tools/pwa.mjs",
     "bench": "node tools/benchmark.js",
-    "bench:render": "node tools/render-bench.mjs"
+    "bench:render": "vite --open /tools/render-bench.html"
   },
   "keywords": [],
   "author": "",
