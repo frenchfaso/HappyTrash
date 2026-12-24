@@ -80,7 +80,7 @@ for(const s of stages)for(const xs of s.stops?.map(x=>[x])??[s.xs]){
     }
   }
 }
-console.log('Fisica verificata a 15–144 Hz, compresi rimbalzi, tiri radenti e anteprima.')
+console.log('Physics verified at 15–144 Hz, including bounces, glancing shots and trajectory previews.')
 
 // Play the full route using legal pulls, keeping all obstacles intact.
 // Wait for the same kite phase before aiming at each new target.
@@ -112,7 +112,7 @@ for(const [i,s] of stages.entries()){
  campaign.best[i]=rating(g)
 }
 assert.equal(campaign.best.reduce((a,b)=>a+b),45)
-console.log('Campagna completa in',shots,'tiri, 45 stelle e 15 foglie senza pallina.')
+console.log('Campaign completed in',shots,'shots with 45 stars and 15 leaves without the beach ball.')
 
 // A phone player should have a real window for the drag, not just a
 // single exact coordinate. Check all nine neighbours at 1 CSS pixel spacing.
@@ -151,4 +151,4 @@ for(const [width,height] of [[568,320],[812,375],[1024,682]]){
   }
  }
 }
-console.log('Margine di mira touch verificato su tre formati e 12 fasi degli aquiloni.')
+console.log('Touch aiming tolerance verified across three screen sizes and 12 kite phases.')

@@ -1,7 +1,7 @@
 {
   "name": "happytrash",
   "version": "1.0.0",
-  "description": "Happy Trash • Gioco 3D sul lungolago di Torbole",
+  "description": "Happy Trash • A 3D recycling slingshot game set on Lake Garda",
   "scripts": {
     "test": "node test.js && node test-physics.js && node test-soundtrack.js",
     "dev": "vite",

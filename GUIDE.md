@@ -1,0 +1,33 @@
+# Happy Trash guide
+
+## Take a shot
+
+Drag down and left anywhere on the playfield, then release. Drag back to your starting point to cancel. On a keyboard, aim with the arrow keys, hold Shift for fine adjustments and press Space to launch. Press Esc to pause. The pause menu includes a sorting guide based on the signs along the Torbole waterfront.
+
+The top bar shows your progress toward the goal, your score and the shots left. The top-right button toggles full screen on supported browsers. Tap Play to continue from your first unfinished level. Retry immediately to keep the same items in the same order.
+
+From level 3, tap the beach ball or press B to swap it in or out. It can remove one obstacle, even a moving kite. Launching it uses it up, even on a miss. It costs no regular shots, keeps your streak alive and cannot collect the leaf. Finish without using it for 150 bonus points. It never affects your stars.
+
+Each correct throw earns 100 points. A precise hit adds 50. Consecutive hits add 25 more per throw, up to 100. Pass through the golden leaf and hit the right bin in the same shot for 200 extra points once per level. Finish the level to keep the leaf.
+
+## Play offline
+
+Open [Happy Trash](https://frenchfaso.github.io/HappyTrash/) online and let it finish loading. On iOS, choose Share → Add to Home Screen in Safari. In Chrome, choose Install app or Add to Home screen. Open the installed game once online before going offline. The browser may clear cached files when storage runs low.
+
+You can also download [HappyTrash.html](HappyTrash.html) and open it directly. It includes the game, fonts and audio. Scores and preferences stay in your browser. The hosted game, local server and standalone file have separate saves.
+
+## Development
+
+Use Node.js 24 and npm. Run `npm ci` and `npm run dev`. Run `npm test` to check the campaign, scoring, physics, translations and audio. Three.js renders the scene with WebGL 2, with a simpler fallback. Aiming and flight use the same fixed-depth trajectory.
+
+`npm run build` creates the standalone file and the site in `dist/`. Run `npx vite preview` on localhost to test the PWA. GitHub Actions tests and deploys the site on pushes to main. Workbox caches the game for offline use. Close all game windows to let a waiting update activate.
+
+For Wi-Fi testing on a Mac, run `npm run lan` and open the printed address on the same network. The server uses the latest build or falls back to the standalone file. With FFmpeg installed, it prepares local MP3 backups in `tools/.runs/lan-audio/`. Use `?audio=compat` to test fallback playback or `?meter` to check the music signal. The meter uses no microphone. Stop the server with Ctrl+C.
+
+Performance comparisons require commit `ca8e08d`. Run `npm run bench` for median trajectory timings over five runs after two warmups. For rendering, run `npm run bench:render`, start the dev server and open `/tools/compare.html`. Rebuild after source changes and reload after resizing. Each pass renders 72 frames. Mobile sizing still uses the host GPU.
+
+## Credits
+
+The waterfront, old harbor, surf beach, lawn and sunset pier draw on [Torbole](https://www.garda-see.com/it/localita/torbole-nago), [its harbor](https://www.gardatrentino.it/it/info/il-porticciolo-di-torbole-_13656) and [Al Cor](https://www.camping-al-cor.it/de).
+
+Sound generated the music and lakeside ambience. The six themes were transcribed to MIDI using Basic Pitch and onset analysis. [SpessaSynth Core](https://github.com/spessasus/spessasynth_core) renders them with instruments from [GeneralUser GS 2.0.3](https://github.com/mrbumpy409/GeneralUser-GS) by S. Christian Collins. The [SoundFont license](midi/LICENSE.txt) explains the incomplete provenance of some samples.

@@ -90,7 +90,7 @@ for(const [i,stage] of stages.entries()){
  }
  assert.equal(reached.size,stage.blocks.length)
 }
-console.log('15 livelli, centri precisi e foglie in 24 fasi, ostacoli raggiungibili e migrazione verificati.')
+console.log('15 levels, precision shots, leaves across 24 phases, reachable obstacles and save migration verified.')
 
 const g={stage:{...stages[0]},items:deck(stages[0],trash),index:0,hits:0,streak:0,points:0,collected:false}
 for(const [i,x] of stages[0].stops.entries()){
@@ -111,7 +111,7 @@ for(const [i,x] of stages[0].stops.entries()){
 assert.equal(stages[0].xs[0],stages[0].stops[0])
 assert.equal(rating({...g,hits:3}),3)
 assert.equal(rating({stage:stages[13],items:deck(stages[13],trash),hits:7}),1)
-console.log('Sequenze, stelle, bonus singolo, precisione, serie e ripristino del primo livello verificati.')
+console.log('Sequences, stars, one-time bonus, accuracy, streaks and first-level retry verified.')
 
 // Only a wrong category gets a return arc. It cannot score a second hit.
 for(const stage of stages.slice(1))for(const hit of stage.xs.keys()){
@@ -134,7 +134,7 @@ for(const stage of stages.slice(1))for(const hit of stage.xs.keys()){
  assert.equal(rejection({...shot,phase:'aim'}),null)
  for(const hit of [-1,-2,-3])assert.equal(rejection({...shot,hit}),null)
 }
-console.log('Reazioni ai bidoni sbagliati verificate per ogni bersaglio.')
+console.log('Wrong-bin reactions verified for every target.')
 
 // Verify model assembly independently of the browser canvas rasterizer.
 const cube=new BoxGeometry().toNonIndexed().deleteAttribute('uv')
@@ -228,7 +228,7 @@ for(const s of stages){
  assert.equal(canSwap(game),false)
  }
 }
-console.log('24 oggetti, cambio pallina, ostacoli fissi e mobili, tiro finale, bonus e stelle verificati.')
+console.log('24 items, ball swaps, fixed and moving obstacles, final shot, bonuses and stars verified.')
 
 assert.equal(detectLanguage(['pl-PL','de-AT','it']), 'de')
 assert.equal(detectLanguage(['zh-Hans-CN']),'zh')
@@ -250,7 +250,7 @@ for(const code of Object.keys(languages)){
  assert.ok(trash.every((o,i)=>itemName(o,i)))
  assert.equal(new Set(trash.map(itemName)).size,24)
 }
-console.log('Lingue, nomi, varianti regionali e ripiego inglese verificati.')
+console.log('Languages, names, regional variants and English fallback verified.')
 
 // Aim a high arc across a full cycle of the moving kite.
 for(let step=0;step<24;step++){
@@ -274,7 +274,7 @@ for(let step=0;step<24;step++){
  assert.equal(trace(stage,38,90,time).block,null)
  assert.equal(s.blocks.length,2)
 }
-console.log('Aquilone mobile verificato in 24 fasi del movimento.')
+console.log('Moving kite verified across 24 phases.')
 
 const midiFile=name=>new Uint8Array(readFileSync(new URL('./midi/'+name,import.meta.url))).buffer
 await StbVorbis.ready
@@ -298,7 +298,7 @@ for(const [i,song] of themes.entries()){
   assert.ok(Math.abs(samples[0]-samples.at(-1))<.05,'Discontinuità nel loop '+i)
  }
 }
-console.log('Sei MIDI distinti riprodotti in stereo con Garda.sf3 a 112 BPM.')
+console.log('Six distinct MIDI tracks rendered in stereo with Garda.sf3 at 112 BPM.')
 
 const lakes=chapters.map((_,i)=>readFileSync(new URL('./ambience/'+(i+1)+'.ogg',import.meta.url)))
 for(const [i,lake] of lakes.entries()){
@@ -338,4 +338,4 @@ await listen(3,false)
 loads[3]();await pending
 assert.deepEqual(started,[1,2])
 assert.deepEqual(stopped,[1,2])
-console.log('Cinque ambienti distinti, cambi rapidi di livello e controllo effetti verificati.')
+console.log('Five distinct soundscapes, rapid level changes and effects controls verified.')

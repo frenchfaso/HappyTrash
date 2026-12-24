@@ -40,9 +40,9 @@ for(let round=0;round<7;round++){
   for(const i of round%2?[1,0]:[0,1]){
     const result=run(i?trace:original.trace,i?slingY:375)
     if(round>=2)times[i].push(result.ms)
-    if(round===6)console.log(i?'Branch':'Main',result.hits,'centri di cui',result.sideEntries,'senza attraversamento del bordo dall’alto')
+    if(round===6)console.log(i?'Branch':'Main',result.hits,'hits, including',result.sideEntries,'side entries')
   }
 }
 const [before,after]=times.map(a=>a.sort((x,y)=>x-y)[2])
-console.log(shots.length,'tiri, mediana di 5 prove dopo 2 riscaldamenti')
-console.log('Main',before.toFixed(1),'ms, branch',after.toFixed(1),'ms, rapporto',(before/after).toFixed(2))
+console.log(shots.length,'shots, median of 5 runs after 2 warmups')
+console.log('Main',before.toFixed(1),'ms, branch',after.toFixed(1),'ms, ratio',(before/after).toFixed(2))

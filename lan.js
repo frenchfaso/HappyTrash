@@ -4,7 +4,7 @@ import {readFile} from 'node:fs/promises'
 import {gzipSync} from 'node:zlib'
 
 const wifi=networkInterfaces().en0?.find(ip=>ip.family==='IPv4'&&!ip.internal)
-if(!wifi)throw Error('Connetti il Mac al Wi-Fi e riprova.')
+if(!wifi)throw Error('Connect your Mac to Wi-Fi and try again.')
 const types={png:'image/png',webmanifest:'application/manifest+json',js:'text/javascript',css:'text/css',woff2:'font/woff2',ogg:'audio/ogg',sf3:'application/octet-stream'}
 const cache=new Map()
 
@@ -57,7 +57,7 @@ const server=createServer(async(req,res)=>{
   res.end(data)
  }catch{
   if(asset||pwa||clip)res.writeHead(404).end()
-  else res.writeHead(503).end('Esegui npm run build sul Mac.')
+  else res.writeHead(503).end('Run npm run build on your Mac.')
  }
 })
-server.listen(8080,wifi.address,()=>console.log('Happy Trash  http://'+wifi.address+':8080/  (Ctrl+C per fermare)'))
+server.listen(8080,wifi.address,()=>console.log('Happy Trash  http://'+wifi.address+':8080/  (Ctrl+C to stop)'))

@@ -16,7 +16,7 @@ async function prepare(){
   const song='midi/'+id+'.mid',out=dir+'/'+id+'.mp3'
   if(modified(out)>Math.max(...[bank,song,'midi-engine.js','tools/lan-audio.js'].map(modified)))continue
   if(!play){
-   if(spawnSync('ffmpeg',['-version']).status!==0)throw Error('FFmpeg non disponibile')
+   if(spawnSync('ffmpeg',['-version']).status!==0)throw Error('FFmpeg unavailable')
    mkdirSync(dir,{recursive:true})
    await StbVorbis.ready
    play=createPlayer(read(bank))
@@ -31,4 +31,4 @@ async function prepare(){
   if(result.status!==0)throw Error(result.stderr.toString())
  }
 }
-await prepare().catch(e=>console.warn('Audio LAN di riserva non disponibile.',e.message))
+await prepare().catch(e=>console.warn('LAN audio fallback unavailable.',e.message))
