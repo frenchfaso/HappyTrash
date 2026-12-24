@@ -4,7 +4,7 @@ Apri [HappyTrash.html](./HappyTrash.html) in un browser moderno. Grafica, font e
 
 ## Comandi
 
-Trascina verso sinistra e in basso, poi rilascia. Puoi cominciare il gesto in qualsiasi punto libero dello schermo. Con la tastiera usa le frecce per mirare, Maiusc per regolare la precisione, spazio per lanciare ed Esc per la pausa. Durante la pausa puoi consultare la guida ai rifiuti.
+Trascina verso sinistra e in basso, poi rilascia. Puoi cominciare il gesto in qualsiasi punto libero dello schermo. Con la tastiera usa le frecce per mirare, Maiusc per regolare la precisione, spazio per lanciare ed Esc per la pausa. Durante la pausa puoi consultare la guida ai rifiuti o tornare alla mappa. Il mirino con la scintilla indica un tiro preciso, indipendentemente dal tipo di rifiuto. Riporta il dito al punto di partenza per annullare il tiro. Se l’obiettivo diventa irraggiungibile, puoi riprovare subito con la freccia circolare o completare i tiri come allenamento.
 
 L'audio si attiva al primo gesto. Il pulsante con la sigla della lingua apre il selettore per inglese, italiano, tedesco, spagnolo, francese, russo e cinese semplificato. La modalità automatica sceglie la prima lingua disponibile fra quelle del browser, con l’inglese come ripiego. La selezione manuale rimane attiva finché non scegli di nuovo la modalità automatica. Il gioco conserva stelle, foglie, record e preferenze nella memoria locale del browser quando disponibile. Le regole di raccolta riprendono il cartello del lungolago fornito come riferimento.
 
@@ -30,7 +30,7 @@ Ogni località ha un ambiente sonoro distinto di 19 secondi in stereo nei file O
 
 Il catalogo riprende i 24 disegni sopra i bidoni del cartello, comprese le due varianti di bottiglia in vetro e le due lattine. I sacchi domestici barrati sono esclusi.
 
-Ogni tappa presenta oggetti diversi in ordine casuale, a partire dalla nuova categoria. Rigiocando subito si ripete la stessa sequenza. Un impatto elimina un ostacolo fisso al costo di un tiro.
+Gli oggetti escono in ordine casuale. Quando compare un nuovo bidone, il primo rifiuto appartiene alla sua categoria. Rigiocando subito si ripete la stessa sequenza. Un impatto elimina un ostacolo fisso al costo di un tiro.
 
 - Dal terzo livello puoi toccare la pallina o premere B per caricarla al posto del rifiuto. Tocca di nuovo per annullare. La pallina si consuma al lancio anche se manchi il bersaglio. Può eliminare un solo ostacolo, anche l’aquilone in movimento, lascia intatti serie e tiri e non raccoglie la foglia. Se completi il livello senza usarla ricevi 150 punti extra. Le stelle dipendono solo dai tiri con i rifiuti.
 - Un bidone sbagliato risputa il rifiuto e il tiro è perso.
@@ -49,7 +49,7 @@ Per provare direttamente la riproduzione di riserva, aggiungi `?audio=compat` al
 
 ## Sviluppo
 
-Usa Node 22.12+ e npm. Esegui `npm ci` e `npm run dev`. Con `npm test` controlli la raggiungibilità di bersagli e bonus con gli ostacoli presenti, il punteggio, le sequenze di rifiuti, la costruzione dei modelli e la riproduzione dei sei MIDI, dei cinque ambienti e delle dissolvenze. Con `npm run build` generi sia la cartella statica dist sia il file autonomo HappyTrash.html con le licenze delle librerie, dei font e del banco sonoro.
+Usa Node 22.12+ e npm. Esegui `npm ci` e `npm run dev`. Con `npm test` controlli la raggiungibilità di bersagli e bonus con gli ostacoli presenti, il margine di mira su tre formati touch, il punteggio, le sequenze di rifiuti, la costruzione dei modelli e la riproduzione dei sei MIDI, dei cinque ambienti e delle dissolvenze. Con `npm run build` generi sia la cartella statica dist sia il file autonomo HappyTrash.html con le licenze delle librerie, dei font e del banco sonoro.
 
 La simulazione su XY mantiene Z costante. Anteprima e lancio condividono la stessa parabola. Il gioco calcola direttamente l’istante di contatto con il terreno e i bidoni. Per foglie e ostacoli campiona solo il tratto vicino all’oggetto a 240 passi al secondo, poi affina il primo contatto per bisezione. I rimbalzi successivi sono visivi e non assegnano altri punti. Three.js gestisce camera prospettica, materiali toon e scena 3D. Il gioco rispetta la preferenza di sistema per la riduzione del movimento della camera.
 

@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {point,minPull} from './physics'
+import {isPrecise} from './rules'
 import {prediction} from './simulation'
 import {batchModel} from './batching'
 import {goldenLeaf} from './models'
@@ -39,8 +40,11 @@ export function makeEffects(scene){
   }`
  })
  const batch=new T.InstancedMesh(geo,mat,128)
+ batch.instanceMatrix.setUsage(T.DynamicDrawUsage)
  batch.frustumCulled=false;batch.renderOrder=500
  const transform=new T.Object3D(),color=new T.Color()
+ batch.setColorAt(0,color)
+ batch.instanceColor.setUsage(T.DynamicDrawUsage)
  const sample=[0,0]
  const token=batchModel(goldenLeaf())
  scene.add(token,batch)
@@ -51,12 +55,12 @@ export function makeEffects(scene){
   batch.setMatrixAt(batch.count,transform.matrix)
   batch.setColorAt(batch.count++,color.setHex(col))
  }
- function bloom(x,y,age,count,wood=false){
+ function bloom(x,y,age,count){
   if(age<0||age>.79)return
   for(let i=0;i<count;i++){
    const a=2.4*i,travel=(1-Math.exp(-4*age))*(40+i*3)
-   const size=(wood?6:11)*(1-age/.79)
-   fx(x+Math.cos(a)*travel,y+Math.sin(a)*travel-200*age+303*age*age,size,wood?[0xc57335,0xffbf55][i%2]:[0xffd21d,0xfff6af,0xffffff,0x93ee40,0x18e8ff][i%5],wood||i%3===0?4:3,a+age*7,i%2?1:.53)
+   const size=11*(1-age/.79)
+   fx(x+Math.cos(a)*travel,y+Math.sin(a)*travel-200*age+303*age*age,size,[0xffd21d,0xfff6af,0xffffff,0x93ee40,0x18e8ff][i%5],i%3===0?4:3,a+age*7,i%2?1:.53)
   }
  }
  return (g,reject)=>{
@@ -78,6 +82,7 @@ export function makeEffects(scene){
  if(phase==='aim'&&u>=minPull){
  const arc=prediction(g)
  const sampleCount=Math.ceil(arc.t*(u+v+35)*.11)
+ const precise=!g.ball&&isPrecise(s,arc)
  for(let j=1;j<sampleCount;j++){
  const dt=j*arc.t/sampleCount
  point(u,v,dt,sample)
@@ -87,7 +92,11 @@ export function makeEffects(scene){
  const c=ok?0xffdd2b:0xff5523
  fx(arc.x,arc.y,17+1.6*Math.sin(time*9),0x0d334b,2)
  fx(arc.x,arc.y,14+1.6*Math.sin(time*9),c,2)
- fx(arc.x,arc.y,6,c)
+ // Precision is geometric. Never give away the sorting answer.
+ if(precise){
+  fx(arc.x,arc.y,11,0xfffcab,3)
+  for(const sign of [-1,1])fx(arc.x+sign*24,arc.y,4,c,4,Math.PI*.5,1.45)
+ }else fx(arc.x,arc.y,6,c)
  }
  if(phase==='flight'&&t>0){
  for(let i=1;i<=11;i++){

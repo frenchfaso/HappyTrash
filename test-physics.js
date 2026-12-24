@@ -1,3 +1,4 @@
+import {beginDrag,clampAim} from './aim.js'
 import assert from 'node:assert/strict'
 import {available,restore} from './progress.js'
 import {stages,deck,rating} from './rules.js'
@@ -33,7 +34,7 @@ near(Math.hypot(...point(40,90,shot.leafAt).map((x,i)=>x-stage.leaf[i])),33,.03)
 assert.equal(trace(stages[1],69,90).hit,1)
 assert.equal(trace(stages[2],20,90).hit,obstacle)
 assert.equal(trace(stages[6],14,90).block[5],'board')
-assert.equal(trace(stages[8],31,90).block[5],'ring')
+assert.equal(trace(stages[8],32,90).block[5],'ring')
 assert.equal(trace(stages[7],12,90).block[5],'sail')
 assert.equal(trace(stages[4],16,90).block[5],'buoy')
 assert.equal(top(stages[2].blocks[0],1),308)
@@ -45,12 +46,12 @@ assert.equal(prediction(game),preview)
 assert.ok(launch(game))
 assert.equal(game.path,preview)
 assert.ok(!launch(game))
-const moving={...makeGame(),stage:stages[10],aim:[35,90]}
+const moving={...makeGame(),stage:stages[10],aim:[38,90]}
 const before=prediction(moving)
 moving.time+=.4
 assert.notEqual(prediction(moving),before)
 assert.ok(launch(moving))
-assert.deepEqual(moving.path,trace(moving.stage,35,90,moving.time))
+assert.deepEqual(moving.path,trace(moving.stage,38,90,moving.time))
 
 for(const fps of [15,30,60,90,120,144]){
   const g=makeGame(),seen=[]
@@ -112,3 +113,42 @@ for(const [i,s] of stages.entries()){
 }
 assert.equal(campaign.best.reduce((a,b)=>a+b),45)
 console.log('Campagna completa in',shots,'tiri, 45 stelle e 15 foglie senza pallina.')
+
+// A phone player should have a real window for the drag, not just a
+// single exact coordinate. Check all nine neighbours at 1 CSS pixel spacing.
+function touchWindows(stage,scale,time){
+ const cols=Math.ceil(maxPullX*scale)+3
+ const rows=Math.ceil(maxPullY*scale)+3
+ const hits=new Int8Array(cols*rows).fill(miss)
+ const reachable=new Set()
+ const aim=[]
+ for(let y=1;y<rows;y++){
+  for(let x=Math.ceil(minPull*scale);x<cols;x++){
+   clampAim(aim,x/scale,y/scale)
+   const hit=trace(stage,aim[0],aim[1],time).hit
+   const p=y*cols+x
+   hits[p]=hit
+   if(hit<0||reachable.has(hit)||y<3||x<3)continue
+   let stable=true
+   for(let j=0;j<3;j++)for(let i=0;i<3;i++){
+    if(hits[p-j*cols-i]!==hit)stable=false
+   }
+   if(stable)reachable.add(hit)
+   if(reachable.size===stage.xs.length)return true
+  }
+ }
+ return false
+}
+for(const [width,height] of [[568,320],[812,375],[1024,682]]){
+ const {scale}=beginDrag({pointerType:'touch'},Math.min(width/1200,height/600),height)
+ for(const [index,s] of stages.entries()){
+  const times=s.blocks.some(b=>b[4])?12:1
+  for(const xs of s.stops?.map(x=>[x])??[s.xs]){
+   for(let phase=0;phase<times;phase++){
+    const time=phase*Math.PI*2/(2.7*times)
+    assert.ok(touchWindows({...s,xs},scale,time),JSON.stringify({index,width,phase,xs}))
+   }
+  }
+ }
+}
+console.log('Margine di mira touch verificato su tre formati e 12 fasi degli aquiloni.')

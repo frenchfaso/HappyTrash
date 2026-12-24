@@ -63,11 +63,26 @@ function environment(level){
  key.position.x=level===4?1210:-210
  ambient.color.setHex(level===4?0xd4caff:0xffffff)
  }
- rays.visible=menuMode;rays.material.uniforms.t.value=t
+ rays.visible=menuMode;rays.material.uniforms.t.value=reduced.matches?0:t
  rays.material.uniforms.aspect.value=width/height
  scape.update(t)
 }
 const pool=new Map(),active=[]
+// Keep reusable characters across the campaign. Obstacles and decks have
+// level-specific dimensions and own their batched geometry, not materials.
+let currentStage
+const scenery=new Set()
+function switchStage(level){
+ if(level===currentStage)return
+ for(const id of scenery){
+  const model=pool.get(id)
+  scene.remove(model)
+  model.traverse(part=>part.geometry?.dispose())
+  pool.delete(id)
+ }
+ scenery.clear()
+ currentStage=level
+}
 const instances=gl?makeInstances(scene,tilt):null
 const tip=new T.Vector3(),position=[0,0]
 const ids=new Map(trash.map((item,id)=>[item,id]))
@@ -75,6 +90,7 @@ function mesh(shape,color){return new T.Mesh(shape,new T.MeshBasicMaterial({colo
 function use(id,make,x,y,z=0,scale=1){
  let o=pool.get(id)
  if(!o){o=make();if(o.isGroup)batchModel(o);pool.set(id,o);scene.add(o)
+ if(id.startsWith('prop')||id.startsWith('deck'))scenery.add(id)
  if(!/^(dot|shadow|band)/.test(id))o.traverse(m=>{if(m.isMesh&&m.material.isMeshToonMaterial){m.castShadow=true;m.receiveShadow=true}})
  }
  active.push(o)
@@ -176,6 +192,7 @@ export function render(g){
  const follow=released&&!reduced.matches?ease(t/.45)*(result?1-ease((g.delay-.12)/.65):1):0
  const z=1+.23*follow
  begin(446+114*Math.tanh((x-500)/240)*follow,height/2-baseline+51*Math.tanh((y-300)/150)*follow,z)
+ switchStage(g.level)
  environment(s.scene)
  const r=s.w/110,lip=groundY-s.w
  for(const b of s.blocks){
@@ -183,8 +200,10 @@ export function render(g){
  const o=use('prop'+g.level+':'+b[0],()=>obstacle(type,b[2],b[3]),b[0]+b[2]/2,top(b,time)+b[3]/2)
  const kite=type==='kite'
  const breeze=reduced.matches?0:Math.sin(time*3)
- o.rotation.set(.05+(kite?.125*breeze:0),-.13+(kite?.2*Math.cos(time*2.7):type==='sail'?.044*breeze:0),kite?.145*breeze:type==='ring'?time*.7:0)
- if(kite)o.userData.tail.rotation.z=.31*breeze-.09*Math.sin(time*5.4)
+ const struck=kite&&result&&g.path.block===b&&!reduced.matches
+ const kick=struck?Math.sin(23*g.delay)*Math.exp(-5*g.delay):0
+ o.rotation.set(.05+(kite?.125*breeze:0),-.13+(kite?.2*Math.cos(time*2.7):type==='sail'?.044*breeze:0),kite?.145*breeze-.41*kick:type==='ring'&&!reduced.matches?time*.7:0)
+ if(kite)o.userData.tail.rotation.z=reduced.matches?0:.31*breeze-.09*Math.sin(time*5.4)+.48*kick
  if(b[1]+b[3]===494)instances.shadow(b[0]+b[2]/2,494,b[2]*.55)
  }
  const reject=rejection(g,reduced.matches)
@@ -195,6 +214,7 @@ export function render(g){
  const win=landed&&g.correct
  const hop=win?clamp((g.delay-.115)/.43):0
  const jump=4*hop*(1-hop)*(reduced.matches?.24:1)
+ const recoil=result&&g.path.side===i&&!reduced.matches?Math.sin(g.delay*26)*Math.exp(-7*g.delay):0
  const focus=flight?ease((220-Math.hypot(x-bx,y-lip+s.lifts[i]))/170):0
  const lift=s.lifts[i],base=494-lift
  if(lift){
@@ -206,8 +226,8 @@ export function render(g){
  const chew=win?ease(g.delay/.12)*(1-ease((g.delay-.16)/.23)):0
  const settle=win?Math.max(0,g.delay-.545):0
  const bounce=Math.sin(settle*26)*Math.exp(-settle*10)
- o.rotation.z=reaction?.lean??(jump*.09+bounce*.05)
- o.userData.lid.rotation.x=-1.24+(reaction?.lid??(chew*1.18-.14*focus-.22*jump+.2*bounce))
+ o.rotation.z=reaction?.lean??(jump*.09+bounce*.05-.12*recoil)
+ o.userData.lid.rotation.x=-1.24+(reaction?.lid??(chew*1.18-.14*focus-.22*jump+.2*bounce+.28*recoil))
  const squish=reaction?.squash??(win?.14*Math.sin(Math.PI*clamp(g.delay/.122))-.06*jump+.12*bounce:0)
  o.userData.act(time,(x-bx)/280,(base-r*76-y)/180,focus,jump,!!reaction?.face,reduced.matches)
  o.position.x-=Math.sin(o.rotation.z)*55*r

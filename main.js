@@ -1,30 +1,32 @@
 import './style.css'
-import {restore,available,perScene} from './progress.js'
+import {postcard} from './postcards'
+import {restore,available,perScene,recordResult,maxStars,nextOpen as firstMissing} from './progress.js'
 import {lang,tr,binNames,language,switchLanguage,itemName as localizedItem,languages,preference} from './language'
-import {field,unit} from './layout'
+import {unit} from './layout'
 import {landscape} from './lake'
 import {bin,trash,colors,beachBall} from './art'
 import {advance,launch} from './simulation'
-import {maxPullX,maxPullY,impactSpeed} from './physics'
+import {beginDrag,updateDrag,clampAim} from './aim'
+import {impactSpeed} from './physics'
 import {render,showScene,menu3D,sampleFrame} from './scene'
 import {options,unlock,fx,theme,impact} from './audio'
-import {sparePoints,spareBonus,swapBall,canSwap,stages,deck,rating} from './rules'
+import {sparePoints,spareBonus,canReachGoal,swapBall,canSwap,stages,deck,rating} from './rules'
 import {icon,btn,stars,route,place,guideHand} from './badges'
 
 const ui=document.querySelector('main'),world=document.querySelector('#world')
 const itemName=o=>localizedItem(o,trash.indexOf(o))
 const audioButtons=()=>btn('music',tr('music'),'music','round')+btn('sound',tr('sound'),'sound','round')
+const mapBtn=()=>btn('levels',tr('levels'),'map','round')
 const homeBtn=()=>btn('home',tr('menu'),'home','round')
 const playBtn=()=>btn('play',tr('play'),'play','gold')
 const total=()=>best.reduce((a,b)=>a+b,0)
-const maxStars=stages.length*3
 const levelTitle=i=>(i+1)+' · '+place(stages[i].scene)
-let g,screen,drag,last=performance.now(),fromPause=false,saved
+let g,screen,drag,lastPanelFrame=0,last=performance.now(),fromPause=false,saved
 try{saved=JSON.parse(localStorage.happyTrashV2??localStorage.happyTrashV1)}catch{}
 const progress=restore(saved)
 const {best,records,leaves}=progress
 const canPlay=i=>available(progress,i)
-const nextOpen=()=>best.indexOf(0)
+const nextOpen=()=>firstMissing(progress)
 for(const k of Object.keys(options))if(typeof saved?.options?.[k]==='boolean')options[k]=saved.options[k]
 function save(){try{localStorage.happyTrashV2=JSON.stringify({...progress,options})}catch{}}
 function audioState(){for(const k of ['music','sound']){
@@ -74,9 +76,16 @@ function languageMenu(){
  }).join('')
  panel('languages',tr('language'),`<div class="languageGrid">${buttons}</div>`,homeBtn())
 }
+const tallies=()=>`<span class="tally">${icon('star')} ${total()} / ${maxStars}</span><span class="tally">${leaf} ${leaves.filter(Boolean).length} / ${stages.length}</span>`
 function levels(){
+ if(screen==='pause'||screen==='end'){
+  world.removeAttribute('aria-label')
+  landscape(0)
+  showScene(false)
+  fromPause=false
+ }
  theme(0)
- panel('levels',tr('choose'),route(best,nextOpen(),canPlay),homeBtn()+`<span class="tally">${icon('star')} ${total()} / ${maxStars}</span><span class="tally">${leaf} ${leaves.filter(Boolean).length} / ${stages.length}</span>`)
+ panel('levels',tr('choose'),route(best,nextOpen(),canPlay),homeBtn()+tallies())
 }
 function chapter(scene){
  const first=scene*perScene
@@ -84,7 +93,7 @@ function chapter(scene){
   const i=first+j,locked=!canPlay(i)
   return `<button data-id="l${i}" class="challenge ${i===nextOpen()?'gold':''}" ${locked?'disabled':''}
    aria-label="${levelTitle(i)} · ${tr('hits')} ${s.goal}/${s.shots} · ★ ${best[i]}/3">
-   <b>${i+1}</b>${locked?icon('lock'):stars(best[i])}
+   <b>${i+1}</b>${postcard(s)}${locked?icon('lock'):stars(best[i])}
    <span>${icon('target')} ${s.goal}/${s.shots}</span>${leaves[i]?leaf:''}</button>`
  }).join('')
  panel('chapter',place(scene),`<div class="challenges">${cards}</div>`,btn('levels',tr('back'),'map'))
@@ -113,32 +122,39 @@ function pause(){
  <div class="stats"><span>${icon('target')}${target()}</span><span>${icon('trophy')}${g.points}</span></div>
  ${g.hasBall&&!g.ballUsed?`<div class="ballLesson">${ballIcon()} ${ballLesson()}</div>`:''}
  ${records[g.level]?`<small>${tr('best')} · ${records[g.level]}</small>`:''}
- <div class="row">${audioButtons()}${btn('guide',tr('waste'))}</div>`,homeBtn()+btn('retry',tr('restart'),'retry','round')+btn('resume',tr('resume'),'play','gold'))
+ <div class="row">${audioButtons()}${btn('guide',tr('waste'))}</div>`,homeBtn()+mapBtn()+btn('retry',tr('restart'),'retry','round')+btn('resume',tr('resume'),'play','gold'))
+}
+function celebration(){
+ const colors=['#ffc418','#66dd52','#20cdf3','#ff6844','#fff4b1']
+ return '<div class="confetti" aria-hidden="true">'+Array.from({length:32},(_,i)=>
+  `<i style="left:${(i*37)%101}%;background:${colors[i%5]};--drift:${(i%7-3)*3}vw;animation-delay:${i%9*.06}s"></i>`).join('')+'</div>'
 }
 function finish(){
- const n=rating(g),win=n>0,wasComplete=nextOpen()<0
+ const n=rating(g),win=n>0
  const extra=spareBonus(g)
  g.points+=extra
- const pb=g.points>records[g.level],newLevel=win&&g.level+1<stages.length&&!canPlay(g.level+1)
- if(win){
- best[g.level]=Math.max(n,best[g.level])
- records[g.level]=Math.max(g.points,records[g.level])
- if(g.collected)leaves[g.level]=1
- save()
- }
- const final=win&&nextOpen()<0&&(!wasComplete||g.level===stages.length-1)
+ const {pb,newLevel,final,nextLevel}=recordResult(progress,g.level,n,g.points,g.collected)
+ g.nextLevel=nextLevel
+ if(win)save()
  fx(win?'win':'miss')
  const title=final?tr('clean'):win?tr('complete'):tr('again')
- const summary=final?tr('all')+' · '+total()+' / '+maxStars+' ★':win?(newLevel?tr('unlocked')+' · '+levelTitle(g.level+1):levelTitle(g.level)):tr('target')+' · '+g.stage.goal
+ let summary=tr('target')+' · '+g.stage.goal
+ if(final)summary=`${tr('all')}<div class="totals">${tallies()}</div>`
+ else if(newLevel)summary=tr('unlocked')+' · '+levelTitle(g.level+1)
+ else if(win)summary=levelTitle(g.level)
  const score=pb?tr('record'):tr('best')+' · '+records[g.level]
  panel('end',title,`${win?stars(n):''}<div class="stats"><span>${icon('target')}${g.hits}/${g.items.length}</span><span>${icon('trophy')}${g.points}</span>${g.collected?leaf:''}</div>
  <div class="summary">${extra?`<span class="savedBall">${ballIcon()} +${extra}</span>`:''}${summary}</div>${win?`<small>${score}</small>`:''}`,
- homeBtn()+btn('retry',tr('retry'),'retry',win?'round':'gold')+(win?final?btn('levels',tr('levels'),'map','gold'):btn('next',tr('next'),'play','gold'):''))
+ homeBtn()+(final?'':mapBtn())+btn('retry',tr('retry'),'retry',win?'round':'gold')+(win?final?btn('levels',tr('levels'),'map','gold'):btn('next',tr('next'),'play','gold'):''))
+ if(win&&(n===3||final||(newLevel&&(g.level+1)%perScene===0))){
+  ui.insertAdjacentHTML('beforeend',celebration())
+ }
 }
 function start(level,retry=false){
  const stage={...stages[level],blocks:[...stages[level].blocks]}
  landscape(stage.scene);theme(stage.scene+1)
- const items=retry?g.items:deck(stage,trash)
+ const introduce=!best[level]&&stage.xs.length>(stages[level-1]?.xs.length??0)
+ const items=retry?g.items:deck(stage,trash,introduce)
  g={stage,level,items,hasBall:stage.blocks.length>0,ball:false,ballUsed:false,index:0,hits:0,phase:'aim',time:0,t:0,aim:[0,0],points:0,streak:0,perfect:false,collected:false,loaded:0}
  showScene(true);hud(true)
 }
@@ -146,8 +162,9 @@ function hud(intro=false,draw=true){
  screen='game'
  const item=g.items[g.index]
  ui.innerHTML=`<div class="bar gameBar">${btn('pause',tr('pause'),'pause','round')}
- <span class="hud" aria-label="${tr('hits')}">${icon('target')} <span id="hits">${target()}</span></span>
+ <span class="hud target ${g.hits>=g.stage.goal?'met':!canReachGoal(g)?'short':''}" aria-label="${tr('hits')}">${icon('target')} <span id="hits">${target()}</span></span>
  ${canSwap(g)?`<button data-id="swap" class="round swap ${g.ball?'gold':''}" aria-label="${g.ball?itemName(item):ballName()}" title="${ballLesson()}" aria-pressed="${g.ball}"><img src="${g.ball?item.url:beachBall}" alt=""></button>`:''}
+ ${g.phase==='aim'&&!canReachGoal(g)?btn('retry',tr('retry'),'retry','round'):''}
  <i class="spacer"></i><span class="points">${g.collected?leaf:''}<b>${g.points}</b></span>
  <span class="hud shots" aria-label="${tr('left')}">${icon('sling')} ${g.items.length-g.index}</span></div>
  ${!g.level&&!g.index&&g.phase==='aim'?guideHand:''}
@@ -165,40 +182,50 @@ function swap(){
 world.addEventListener('click',()=>{if(screen==='home')unlock()})
 ui.onclick=e=>{
  const id=e.target.closest('button')?.dataset.id
- if(!id)return
+ if(!id||(drag&&id!=='pause'))return
  if(Object.hasOwn(options,id)){options[id]=!options[id];save();audioState()}
  unlock();fx('tap')
  if(id.startsWith('lang-')){switchLanguage(id.slice(5));home();return}
- const actions={enter,swap,language:languageMenu,home,levels,help,guide,pause,resume:hud,retry:()=>start(g.level,true),next:()=>start(g.level+1<stages.length?g.level+1:nextOpen()),play:()=>start(Math.max(0,nextOpen()))}
+ const actions={enter,swap,language:languageMenu,home,levels,help,guide,pause,resume:hud,retry:()=>start(g.level,true),next:()=>start(g.nextLevel),play:()=>start(Math.max(0,nextOpen()))}
  if(actions[id])actions[id]()
  else if(/^c\d+$/.test(id)&&canPlay(+id.slice(1)*perScene))chapter(+id.slice(1))
  else if(/^l\d+$/.test(id)&&canPlay(+id.slice(1)))start(+id.slice(1))
 }
 function feedback(){
- const headline=g.ball?(g.cleared?tr('clear'):tr('miss')):g.correct?(g.perfect?tr('bull'):g.streak>=2?tr('streak')+' ×'+g.streak:''):g.hit>=0?binNames()[g.items[g.index].id]:g.hit===-2?tr('blocked'):tr('miss')
+ let headline=tr('miss')
+ if(g.ball)headline=g.cleared?tr('clear'):tr('miss')
+ else if(g.correct){
+  headline=g.perfect?tr('bull'):''
+  if(g.streak>=2)headline+=`<span class="combo">${tr('streak')} ×${g.streak}</span>`
+ }else if(g.hit>=0)headline=binNames()[g.items[g.index].id]
+ else if(g.hit===-2)headline=tr('blocked')
  document.querySelector('#msg').innerHTML=`<div class="center feedback ${g.correct||g.ball&&g.cleared?'':g.hit>=0?'bad rejected':'bad'}">${headline}${g.correct?`<strong>${g.bonus?leaf:''}+${g.earned}</strong>`:''}</div>`
 }
 function fire(){
  drag=null
- if(!launch(g))return
+ if(!launch(g)){
+  if(!g.level&&!g.index&&!ui.querySelector('.guide'))ui.insertAdjacentHTML('beforeend',guideHand)
+  return
+ }
  ui.querySelector('[data-id=swap]')?.remove()
+ ui.querySelector('[data-id=retry]')?.remove()
  fx('throw')
 }
 world.onpointerdown=e=>{
  if(screen!=='game'||g.phase!=='aim'||drag||e.button!==0)return
- unlock();fx('pull');drag={id:e.pointerId,x:e.clientX,y:e.clientY};world.setPointerCapture(e.pointerId)
+ unlock();fx('pull');drag=beginDrag(e,unit(),innerHeight);world.setPointerCapture(e.pointerId)
 }
 function aim(u,v){
  if(!g.aim[0]&&!g.aim[1]){
    ui.querySelector('.guide')?.remove()
    ui.querySelector('.intro')?.remove()
  }
- g.aim[0]=Math.max(0,Math.min(maxPullX,u))
- g.aim[1]=Math.max(0,Math.min(maxPullY,v))
+ clampAim(g.aim,u,v)
 }
 world.onpointermove=e=>{
  if(e.pointerId!==drag?.id)return
- aim((drag.x-e.clientX)/unit(),(e.clientY-drag.y)/unit())
+ const pull=updateDrag(drag,e,e.type==='pointerup')
+ if(pull)aim(...pull)
 }
 world.onpointerup=e=>{if(e.pointerId===drag?.id){world.onpointermove(e);fire()}}
 world.onpointercancel=world.onlostpointercapture=e=>{if(e.pointerId===drag?.id){drag=null;g.aim=[0,0]}}
@@ -209,6 +236,7 @@ addEventListener('keydown',e=>{
   return
  }
  if(e.key==='Escape'){
+ if(e.repeat)return
  if(screen==='game')pause()
  else if(screen==='pause')hud()
  else if(screen==='chapter')levels()
@@ -216,7 +244,7 @@ addEventListener('keydown',e=>{
  else home()
  return
  }
- if(screen!=='game'||g.phase!=='aim'||drag)return
+ if(screen!=='game'||g.phase!=='aim'||drag||(e.key===' '&&e.target.closest?.('button')))return
  const k=e.key
  if(k.toLowerCase()==='b'&&!e.repeat)swap()
  if(k===' '){e.preventDefault();unlock();fire()}
@@ -233,7 +261,10 @@ function land(){
  const {hit,t,block}=g.path
  impact(g.ball&&hit>=0?-3:hit,block?.[5],g.ball?-1:g.items[g.index].id,impactSpeed(g.aim[0],g.aim[1],t))
  if(g.correct){
- document.querySelector('#hits').textContent=target()
+ const hits=ui.querySelector('#hits')
+ hits.textContent=target()
+ if(g.hits>=g.stage.goal)hits.parentElement.classList.add('met')
+ if(g.hits===g.stage.goal)hits.parentElement.classList.add('pop')
  document.querySelector('.points').innerHTML=(g.collected?leaf:'')+'<b>'+g.points+'</b>'
  fx(g.perfect?'perfect':'hit')
  }
@@ -247,6 +278,9 @@ function tick(now){
  const dt=Math.max(0,Math.min(.1,(now-last)/1000))
  last=now
  if(screen!=='game'){
+   // Blurred menu scenery doesn't need to render at the gameplay rate.
+   if(screen!=='opening'&&screen!=='home'&&now-lastPanelFrame<1000/24)return
+   lastPanelFrame=now
    menu3D(now/1000,screen==='opening')
    return
  }
@@ -260,5 +294,9 @@ document.querySelector('.turn').innerHTML=`${logo}
  </div><strong class="center"></strong>
  <div class="parade center" aria-hidden="true">${[0,1,2,3,4].map(i=>`<img alt="" style="rotate:${(i-2)*5}deg" src="${bin(i)}">`).join('')}</div>`
 language()
-window.addEventListener('resize',()=>{landscape();if(screen==='pause')render(g)})
+window.addEventListener('resize',()=>{
+ landscape()
+ // Resizing clears the WebGL framebuffer, even behind a frozen panel.
+ if(!portrait.matches&&(screen==='pause'||screen==='end'||(screen==='guidePanel'&&fromPause)))render(g)
+})
 opening();requestAnimationFrame(tick)

@@ -21,3 +21,26 @@ export function restore(saved){
 export function available({best,legacyScene},i){
  return !!stages[i]&&!!(best[i]||best[i-1]||(i%perScene===0&&stages[i].scene<=legacyScene))
 }
+
+export const maxStars=stages.length*3
+export function nextOpen(progress){
+ return progress.best.indexOf(0)
+}
+
+export function recordResult(progress,level,stars,points,collected){
+ const {best,records,leaves}=progress
+ const firstGap=nextOpen(progress)
+ const newLevel=stars>0&&level+1<stages.length&&!available(progress,level+1)
+ const pb=stars>0&&points>records[level]
+ if(stars>0){
+  best[level]=Math.max(stars,best[level])
+  records[level]=Math.max(points,records[level])
+  if(collected)leaves[level]=1
+ }
+ const next=nextOpen(progress)
+ const final=stars>0&&next<0&&(firstGap>=0||level===stages.length-1)
+ // Skip an already completed stop when filling gaps in an imported save.
+ const skipAhead=firstGap===level&&next>=0
+ const nextLevel=level===stages.length-1||skipAhead?next:level+1
+ return {pb,newLevel,final,nextLevel}
+}

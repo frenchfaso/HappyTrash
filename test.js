@@ -1,8 +1,10 @@
 import {readFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
 import {itemName,detectLanguage,languages,labels,binNames,messages,switchLanguage,place} from './language.js'
-import {chapters,stages,deck,rating,scoreShot,recovery,binX,nextShot,canSwap,swapBall,spareBonus} from './rules.js'
-import {restore,available,perScene} from './progress.js'
+import {chapters,stages,isPrecise,canReachGoal,deck,rating,scoreShot,recovery,binX,nextShot,canSwap,swapBall,spareBonus} from './rules.js'
+import {postcard} from './postcards.js'
+import {beginDrag,updateDrag,clampAim} from './aim.js'
+import {restore,available,recordResult,perScene} from './progress.js'
 import {trace,maxPullY} from './physics.js'
 import {trash} from './art.js'
 import {fork,itemModel,obstacle,platform,binModel,goldenLeaf} from './models.js'
@@ -33,17 +35,38 @@ assert.equal(old.leaves[6],1)
 assert.ok(available(old,9)&&!available(old,10))
 assert.deepEqual(restore(old),old)
 const run=restore()
+const phone=beginDrag({pointerType:'touch',clientX:160,clientY:180},.625,375)
+assert.deepEqual(updateDrag(phone,{clientX:120,clientY:244}),[50,80])
+assert.equal(updateDrag(phone,{clientX:122,clientY:243},true),null)
+assert.deepEqual(updateDrag(phone,{clientX:160,clientY:180},true),[0,0])
+const limits=[]
+clampAim(limits,190,200)
+assert.deepEqual(limits,[144,maxPullY])
+assert.ok(isPrecise(stages[0],{hit:0,x:540}))
+assert.ok(!isPrecise(stages[0],{hit:0,x:590}))
+assert.ok(canReachGoal({stage:stages[0],items:[1,2,3],index:1,hits:0}))
+assert.ok(!canReachGoal({stage:stages[0],items:[1,2,3],index:2,hits:0}))
+const imported=restore({best:[2,1,0,0,0]})
+assert.equal(recordResult(imported,1,2,300,true).newLevel,true)
+assert.equal(recordResult(imported,2,3,420,false).nextLevel,4)
+assert.equal(recordResult(imported,2,0,490,true).pb,false)
+assert.equal(imported.records[2],420)
+assert.equal(imported.leaves[2],0)
 for(const [i,stage] of stages.entries()){
  assert.ok(available(run,i)&&!available(run,i+1))
  assert.equal(stage.scene,Math.floor(i/perScene))
  assert.ok(stage.goal<=stage.shots&&stage.shots-stage.goal<=2)
  if(i)assert.ok(stage.goal>=stages[i-1].goal&&stage.w<stages[i-1].w)
- run.best[i]=3
+ const result=recordResult(run,i,3,600,true)
+ assert.equal(result.final,i===14)
+ assert.equal(result.newLevel,i!==14)
+ assert.match(postcard(stage),/<svg/)
+ assert.equal(deck(stage,trash,true)[0].id,stage.xs.length-1)
+ assert.equal(deck(stage,trash,false,()=>.999)[0].id,0)
  for(let trial=0;trial<50;trial++){
  const batch=deck(stage,trash)
  assert.equal(batch.length,stage.shots)
  assert.equal(new Set(batch).size,batch.length)
- assert.equal(batch[0].id,stage.xs.length-1)
  assert.equal(new Set(batch.map(o=>o.id)).size,stage.xs.length)
  if(stage.xs.length>1)assert.ok(batch.every((o,i)=>!i||o.id!==batch[i-1].id))
  }
@@ -234,7 +257,7 @@ for(let step=0;step<24;step++){
  const s=stages[10],stage={...s,blocks:[...s.blocks]}
  const time=step/24*2*Math.PI/2.7
  const game={stage,phase:'aim',time,index:0,items:deck(s,trash),points:0,hits:0,streak:0}
- game.path=trace(stage,35,90,time)
+ game.path=trace(stage,38,90,time)
  assert.equal(game.path.block?.[5],'kite')
  scoreShot(game)
  assert.equal(game.cleared,false)
@@ -248,7 +271,7 @@ for(let step=0;step<24;step++){
  nextShot(game)
  assert.equal(game.index,0)
  assert.equal(game.ballUsed,true)
- assert.equal(trace(stage,35,90,time).block,null)
+ assert.equal(trace(stage,38,90,time).block,null)
  assert.equal(s.blocks.length,2)
 }
 console.log('Aquilone mobile verificato in 24 fasi del movimento.')
