@@ -1,21 +1,27 @@
-// Six recorded 16-bar loops. Only the active theme and its successor
-// need decoded PCM in memory. All source files also ship in the offline HTML.
+import {createAmbience} from './ambience.js'
+
+// Six 16-bar surf themes and five independent recordings of the lake.
+// Both banks ship in the offline HTML, but decode only on demand.
 const songs=import.meta.glob('./music/*.mp3',{eager:true,query:'?inline',import:'default'})
+const sounds=import.meta.glob('./ambience/*.mp3',{eager:true,query:'?inline',import:'default'})
 const beat=60/112,loop=64*beat
-let ac,bus,noise,wanted=0,active,opening,epoch=0
+let ac,bus,noise,wanted=0,active,opening,epoch=0,ambience
 export const options={music:true,sound:true}
+async function decode(url){
+ const bytes=url.startsWith('data:')?Uint8Array.from(atob(url.split(',')[1]),c=>c.charCodeAt(0)).buffer:await (await fetch(url)).arrayBuffer()
+ return ac.decodeAudioData(bytes)
+}
 export function theme(id){
  wanted=id
  if(ac&&options.music)playTheme()
+ ambience?.(wanted,options.sound)
 }
 async function playTheme(){
  const id=wanted
  if(active?.id===id||opening===id||!options.music)return
  opening=id
  try{
- const url=songs['./music/'+id+'.mp3']
- const bytes=url.startsWith('data:')?Uint8Array.from(atob(url.split(',')[1]),c=>c.charCodeAt(0)).buffer:await (await fetch(url)).arrayBuffer()
- const buffer=await ac.decodeAudioData(bytes)
+ const buffer=await decode(songs['./music/'+id+'.mp3'])
  if(id!==wanted||!options.music||active?.id===id)return
  const source=ac.createBufferSource(),gain=ac.createGain()
  source.buffer=buffer
@@ -52,11 +58,13 @@ export function unlock(){
  const data=noise.getChannelData(0)
  for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1
  bus=ac.createGain();bus.connect(ac.destination)
+ ambience=createAmbience(ac,id=>decode(sounds['./ambience/'+id+'.mp3']))
  document.addEventListener('visibilitychange',()=>document.hidden?ac.suspend():ac.resume())
  }
  bus.gain.setTargetAtTime(options.music?.43:0,ac.currentTime,.018)
  if(ac.state==='suspended')ac.resume()
  if(options.music)playTheme()
+ ambience(wanted,options.sound)
 }
 export function fx(k){
  if(!ac||!options.sound)return

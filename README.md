@@ -20,7 +20,9 @@ L'audio si attiva al primo gesto. Il pulsante con la sigla della lingua apre il 
 
 Le ambientazioni 3D riprendono il pavé della [passeggiata di Torbole](https://www.garda-see.com/it/localita/torbole-nago), la banchina e la Casa del Dazio del [porticciolo](https://www.gardatrentino.it/it/info/il-porticciolo-di-torbole-_13656), i ciottoli e il prato di [Al Cor](https://www.camping-al-cor.it/de). La quinta tappa si gioca su un pontile al tramonto. Sul lago passa anche una tavola da pump foil senza vela. Ciclista, anatre e cigno possono coprire per un attimo la visuale senza deviare i lanci.
 
-Il menu e le cinque tappe hanno sei brani originali a 112 BPM, in `music/0.mp3` fino a `music/5.mp3`. La musica cambia sul battito successivo con una breve dissolvenza.
+La colonna sonora estiva comprende sei brani strumentali originali, dal surf pop del menu al surf rock della spiaggia e alla chitarra più morbida del tramonto. I brani in `music/0.mp3` fino a `music/5.mp3` durano 16 battute a 112 BPM. La musica cambia sul battito successivo con una breve dissolvenza.
+
+Ogni livello ha un ambiente sonoro distinto di 19 secondi in `ambience/`. Le onde del lungolago, gli ormeggi del porto, gli spruzzi sulla spiaggia, il vento sul prato e l’acqua sotto il pontile seguono il comando degli effetti sonori. Disattiva solo la musica per giocare con i suoni del lago. Gli ambienti e le musiche sono stati generati con Sound e adattati per la riproduzione continua.
 
 Il catalogo riprende i 24 disegni sopra i bidoni del cartello, comprese le due varianti di bottiglia in vetro e le due lattine. I sacchi domestici barrati sono esclusi.
 

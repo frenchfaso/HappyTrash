@@ -7,6 +7,7 @@ import {trash} from './art.js'
 import {fork,itemModel,obstacle,platform,binModel,goldenLeaf} from './models.js'
 import {batchModel} from './batching.js'
 import {indexBatch} from './geometry.js'
+import {createAmbience} from './ambience.js'
 import {BoxGeometry} from 'three'
 import {rejection,spitAt} from './rejection.js'
 
@@ -226,3 +227,41 @@ for(const [i,song] of themes.entries()){
  assert.ok(themes.slice(0,i).every(other=>!song.equals(other)))
 }
 console.log('Sei tracce distinte per menu e livelli.')
+
+const lakes=stages.map((_,i)=>readFileSync(new URL('./ambience/'+(i+1)+'.mp3',import.meta.url)))
+for(const [i,lake] of lakes.entries()){
+ assert.ok(lake.length>0)
+ assert.ok(lakes.slice(0,i).every(other=>!lake.equals(other)))
+}
+// Decodes may finish after a menu change or a mute. A late buffer must
+// never restart a previous location, even when the same level is reopened.
+const loads=[],started=[],stopped=[]
+const context={
+ currentTime:1,
+ createGain:()=>({connect(){},gain:{setValueAtTime(){},linearRampToValueAtTime(){},cancelScheduledValues(){}}}),
+ createBufferSource:()=>({connect(){},start(){started.push(this.buffer)},stop(){stopped.push(this.buffer)}})
+}
+const listen=createAmbience(context,id=>new Promise(resolve=>loads.push(()=>resolve(id))))
+await listen(0,true)
+await listen(1,false)
+assert.equal(loads.length,0)
+const first=listen(1,true)
+await listen(1,true)
+assert.equal(loads.length,1)
+await listen(0,true)
+const reopened=listen(1,true)
+loads[0]();await first
+assert.deepEqual(started,[])
+loads[1]();await reopened
+await listen(1,true)
+assert.equal(loads.length,2)
+const next=listen(2,true)
+loads[2]();await next
+assert.deepEqual(started,[1,2])
+assert.deepEqual(stopped,[1])
+const pending=listen(3,true)
+await listen(3,false)
+loads[3]();await pending
+assert.deepEqual(started,[1,2])
+assert.deepEqual(stopped,[1,2])
+console.log('Cinque ambienti distinti, cambi rapidi di livello e controllo effetti verificati.')
