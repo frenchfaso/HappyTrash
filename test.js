@@ -1,8 +1,9 @@
 import {readFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
 import {itemName,detectLanguage,languages,labels,binNames,messages,switchLanguage,place} from './language.js'
-import {stages,deck,rating,scoreShot,recovery,binX,nextShot,canSwap,swapBall,spareBonus} from './rules.js'
-import {trace} from './physics.js'
+import {chapters,stages,deck,rating,scoreShot,recovery,binX,nextShot,canSwap,swapBall,spareBonus} from './rules.js'
+import {restore,available,perScene} from './progress.js'
+import {trace,maxPullY} from './physics.js'
 import {trash} from './art.js'
 import {fork,itemModel,obstacle,platform,binModel,goldenLeaf} from './models.js'
 import {batchModel} from './batching.js'
@@ -23,7 +24,21 @@ for(let i=0;i<144;i++)assert.equal(monitor(i%6?16.7:48),false)
 assert.equal(monitor(1000),false)
 for(let i=0;i<83;i++)assert.equal(monitor(29),false)
 assert.equal(monitor(29),true)
-for(const stage of stages){
+assert.equal(stages.length,15)
+assert.ok(chapters.every(c=>c.length===perScene))
+const old=restore({best:[3,2,1,0,0],leaves:[1,0,1,0,0],records:[400,720,510,0,0]})
+assert.equal(old.records[3],720)
+assert.equal(old.best[6],1)
+assert.equal(old.leaves[6],1)
+assert.ok(available(old,9)&&!available(old,10))
+assert.deepEqual(restore(old),old)
+const run=restore()
+for(const [i,stage] of stages.entries()){
+ assert.ok(available(run,i)&&!available(run,i+1))
+ assert.equal(stage.scene,Math.floor(i/perScene))
+ assert.ok(stage.goal<=stage.shots&&stage.shots-stage.goal<=2)
+ if(i)assert.ok(stage.goal>=stages[i-1].goal&&stage.w<stages[i-1].w)
+ run.best[i]=3
  for(let trial=0;trial<50;trial++){
  const batch=deck(stage,trash)
  assert.equal(batch.length,stage.shots)
@@ -33,22 +48,26 @@ for(const stage of stages){
  if(stage.xs.length>1)assert.ok(batch.every((o,i)=>!i||o.id!==batch[i-1].id))
  }
  const positions=stage.stops?.map(x=>[x])??[stage.xs]
- for(const xs of positions)for(const start of [0,.45,.82,1.33,1.78]){
+ const reached=new Set()
+ for(const xs of positions)for(let step=0;step<24;step++){
+ const start=step*Math.PI/12/2.7
  const s={...stage,xs}
  const counts=xs.map(()=>0)
  let bonuses=0
- for(let u=12;u<=144;u+=2)for(let v=15;v<=101;v+=2){
- const {hit,leafAt}=trace(s,u,v,start)
+ for(let u=10;u<=144;u+=2)for(let v=8;v<=maxPullY;v+=2){
+ const {hit,leafAt,x,block}=trace(s,u,v,start)
+ if(block)reached.add(block)
  if(hit>=0){
- counts[hit]++
+ if(Math.abs(x-xs[hit])<=s.w*.14)counts[hit]++
  if(leafAt!==null)bonuses++
  }
  }
  assert.ok(counts.every(n=>n>0),JSON.stringify({start,xs,counts}))
  assert.ok(bonuses>0,JSON.stringify({start,xs,bonuses}))
  }
+ assert.equal(reached.size,stage.blocks.length)
 }
-console.log('Bersagli e bonus accessibili in 5 fasi, incluse tutte e tre le distanze iniziali.')
+console.log('15 livelli, centri precisi e foglie in 24 fasi, ostacoli raggiungibili e migrazione verificati.')
 
 const g={stage:{...stages[0]},items:deck(stages[0],trash),index:0,hits:0,streak:0,points:0,collected:false}
 for(const [i,x] of stages[0].stops.entries()){
@@ -68,7 +87,7 @@ for(const [i,x] of stages[0].stops.entries()){
 }
 assert.equal(stages[0].xs[0],stages[0].stops[0])
 assert.equal(rating({...g,hits:3}),3)
-assert.equal(rating({stage:stages[4],items:deck(stages[4],trash),hits:6}),1)
+assert.equal(rating({stage:stages[13],items:deck(stages[13],trash),hits:7}),1)
 console.log('Sequenze, stelle, bonus singolo, precisione, serie e ripristino del primo livello verificati.')
 
 // Only a wrong category gets a return arc. It cannot score a second hit.
@@ -123,7 +142,7 @@ for(let i=0;i<trash.length;i++){
  if(glass.length)assert.ok(glass[0].material.transparent)
 }
 for(const [i,stage] of stages.entries()){
- assert.ok(batchModel(binModel(i)).userData.lid.children.length)
+ assert.ok(batchModel(binModel(stage.scene)).userData.lid.children.length)
  for(const [,,w,h,,type] of stage.blocks)assert.ok(obstacle(type,w,h).children.length)
  stage.lifts.forEach((h,i)=>{if(h)assert.ok(platform(stage.w,h,i).children.length)})
 }
@@ -156,7 +175,7 @@ for(let i=0;i<5;i++){
 }
 assert.equal(trash.length,24)
 
-assert.deepEqual(stages.map((_,id)=>trash.filter(o=>o.id===id).length),[6,4,6,4,4])
+assert.deepEqual(chapters.map((_,id)=>trash.filter(o=>o.id===id).length),[6,4,6,4,4])
 assert.ok(batchModel(itemModel(-1)).children.length)
 for(const s of stages){
  const fresh=()=>({stage:{...s,blocks:[...s.blocks]},hasBall:!!s.blocks.length,items:deck(s,trash),index:s.shots-1,hits:s.goal,phase:'aim',points:100,streak:1})
@@ -204,7 +223,7 @@ for(const code of Object.keys(languages)){
  switchLanguage(code)
  assert.equal(labels().length,5)
  assert.equal(binNames().length,5)
- assert.ok(stages.every((_,i)=>place(i)))
+ assert.ok(stages.every((_,i)=>place(stages[i].scene)))
  assert.ok(trash.every((o,i)=>itemName(o,i)))
  assert.equal(new Set(trash.map(itemName)).size,24)
 }
@@ -212,10 +231,10 @@ console.log('Lingue, nomi, varianti regionali e ripiego inglese verificati.')
 
 // Aim a high arc across a full cycle of the moving kite.
 for(let step=0;step<24;step++){
- const s=stages[4],stage={...s,blocks:[...s.blocks]}
+ const s=stages[10],stage={...s,blocks:[...s.blocks]}
  const time=step/24*2*Math.PI/2.7
  const game={stage,phase:'aim',time,index:0,items:deck(s,trash),points:0,hits:0,streak:0}
- game.path=trace(stage,29,101,time)
+ game.path=trace(stage,35,90,time)
  assert.equal(game.path.block?.[5],'kite')
  scoreShot(game)
  assert.equal(game.cleared,false)
@@ -229,7 +248,7 @@ for(let step=0;step<24;step++){
  nextShot(game)
  assert.equal(game.index,0)
  assert.equal(game.ballUsed,true)
- assert.equal(trace(stage,29,101,time).block,null)
+ assert.equal(trace(stage,35,90,time).block,null)
  assert.equal(s.blocks.length,2)
 }
 console.log('Aquilone mobile verificato in 24 fasi del movimento.')
@@ -239,7 +258,7 @@ await StbVorbis.ready
 const sf3=midiFile('Garda.sf3')
 const playMIDI=createPlayer(sf3.slice(0))
 const bank=SoundBankLoader.fromArrayBuffer(sf3)
-const themes=Array.from({length:stages.length+1},(_,i)=>midiFile(i+'.mid'))
+const themes=Array.from({length:chapters.length+1},(_,i)=>midiFile(i+'.mid'))
 for(const [i,song] of themes.entries()){
  assert.ok(themes.slice(0,i).every(other=>!Buffer.from(song).equals(Buffer.from(other))))
  const midi=BasicMIDI.fromArrayBuffer(song.slice(0))
@@ -258,7 +277,7 @@ for(const [i,song] of themes.entries()){
 }
 console.log('Sei MIDI distinti riprodotti in stereo con Garda.sf3 a 112 BPM.')
 
-const lakes=stages.map((_,i)=>readFileSync(new URL('./ambience/'+(i+1)+'.ogg',import.meta.url)))
+const lakes=chapters.map((_,i)=>readFileSync(new URL('./ambience/'+(i+1)+'.ogg',import.meta.url)))
 for(const [i,lake] of lakes.entries()){
  const {channels,sampleRate}=StbVorbis.decode(lake)
  assert.equal(channels.length,2)

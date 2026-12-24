@@ -1,3 +1,4 @@
+import {slingY,groundY} from './physics.js'
 import * as T from 'three'
 import {recyclingArrow} from './art.js'
 import {expression} from './expression.js'
@@ -382,12 +383,13 @@ export function itemModel(i){
 export function fork(){
  const g=new T.Group(),oak=0xd67a2e,honey=0xffbd55,leather=0x94451b,blue=0x075485,rope=0xffdb91
  // The socket stays planted as the limbs flex under load.
- cyl(g,ink,0,-115,0,23,26,6)
- for(const x of [-16,16])sphere(g,metal,x,-111,10,2,1.7,2,.2)
- for(let k of [-1,1])cyl(g,metal,0,k*3-107,0,20,20,.8,0)
- cyl(g,blue,0,-109,0,19,23,7)
- cyl(g,0xffb52a,0,-104,0,17,19,4)
- cyl(g,oak,0,-72,0,12,15,62)
+ const extra=groundY-slingY-119
+ cyl(g,ink,0,-115-extra,0,23,26,6)
+ for(const x of [-16,16])sphere(g,metal,x,-111-extra,10,2,1.7,2,.2)
+ for(let k of [-1,1])cyl(g,metal,0,k*3-107-extra,0,20,20,.8,0)
+ cyl(g,blue,0,-109-extra,0,19,23,7)
+ cyl(g,0xffb52a,0,-104-extra,0,17,19,4)
+ cyl(g,oak,0,-72-extra/2,0,12,15,62+extra)
  for(let k of [-1,1]){
  const limb=new T.Group();g.add(limb);limb.position.y=-58
  limb.name=k<0?'port':'starboard'
@@ -405,11 +407,11 @@ export function fork(){
  sphere(limb,metal,k*39,57,12,5,5,2)
  sphere(limb,ink,k*39,57,14,2,2,1,.25)
  }
- for(let i=0;i<7;i++){
- const grip=cyl(g,i%2?0xebb36c:rope,0,-99+i*5.7,0,15,15,5.2,.43)
+ for(let i=0;i<10;i++){
+ const grip=cyl(g,i%2?0xebb36c:rope,0,-99-extra+i*5.7,0,15,15,5.2,.43)
  grip.rotation.z=.14;grip.userData.finish=rubber
  }
- for(let y of [-100,-65])cyl(g,blue,0,y,0,16,16,6)
+ for(let y of [-100-extra,-65])cyl(g,blue,0,y,0,16,16,6)
  function badge(c,z,r,d){
  const m=cyl(g,c,0,-50,z,r,r,d,.5);m.rotation.x=Math.PI/2
  }

@@ -1,7 +1,7 @@
 import {execFileSync} from 'node:child_process'
 import {performance} from 'node:perf_hooks'
 import {stages} from './rules.js'
-import {trace} from './physics.js'
+import {trace,slingY,maxPullY} from './physics.js'
 
 // Keep the reference implementation and its workload independent of the
 // current branch. No checkout or modification of the working tree is needed.
@@ -12,14 +12,14 @@ for(const [level,stage] of stages.entries()){
   for(const xs of stage.stops?.map(x=>[x]) ?? [stage.xs]){
     const s = {...stage,xs}
     for(const start of [0,.45,.82,1.33,1.78]){
-      for(let u=12;u<=144;u+=2)for(let v=15;v<=101;v+=2){
+      for(let u=12;u<=144;u+=2)for(let v=15;v<=maxPullY;v+=2){
         shots.push({s,level,u,v,start})
       }
     }
   }
 }
 
-function run(solve){
+function run(solve,origin){
   let hits=0,sideEntries=0
   const started=performance.now()
   for(let i=0;i<shots.length;i++){
@@ -28,7 +28,7 @@ function run(solve){
     if(hit<0)continue
     hits++
     const rim=494-s.w-s.lifts[hit]
-    const disc=(v*6)**2-1400*(375-rim)
+    const disc=(v*6)**2-1400*(origin-rim)
     const crossing=(v*6+Math.sqrt(disc))/700
     if(disc<0||Math.abs(180+u*6*crossing-s.xs[hit])>s.w*.42+1e-8)sideEntries++
   }
@@ -38,7 +38,7 @@ function run(solve){
 const times=[[],[]]
 for(let round=0;round<7;round++){
   for(const i of round%2?[1,0]:[0,1]){
-    const result=run(i?trace:original.trace)
+    const result=run(i?trace:original.trace,i?slingY:375)
     if(round>=2)times[i].push(result.ms)
     if(round===6)console.log(i?'Branch':'Main',result.hits,'centri di cui',result.sideEntries,'senza attraversamento del bordo dall’alto')
   }

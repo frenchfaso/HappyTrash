@@ -1,7 +1,7 @@
 // Fixed play plane, world units and seconds. Positive Y points down.
-export const slingX = 180, slingY = 375, groundY = 494
+export const slingX = 180, slingY = 358, groundY = 494
 export const gravity = 700, power = 6, releaseDelay = .12
-export const minPull = 10, maxPullX = 144, maxPullY = 101
+export const minPull = 10, maxPullX = 144, maxPullY = 112
 export const miss = -1, obstacle = -2, wall = -3
 const floorContact = groundY - 28, outX = 1020
 const step = 1 / 240, padding = 13, leafRadius = 33

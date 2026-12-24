@@ -25,9 +25,10 @@ sample.width=w;sample.height=h
 const ctx=sample.getContext('2d',{willReadFrequently:true})
 let reference
 async function run(m,level,measure){
-  const {scene,renderer,stages,trash}=m
+  const {scene,renderer,trash}=m
   const info=renderer.info
-  const stage={...stages[level],blocks:[...stages[level].blocks]}
+  const layout=modules[0].stages[level]
+  const stage={...layout,scene:level,blocks:[...layout.blocks]}
   const g={level,stage,time:0,phase:'aim',t:0,aim:[0,0],items:[1,3,7,9].map(i=>trash[i]),index:0,loaded:0,lip:494-stage.w}
   for(const other of modules)other.renderer.domElement.hidden=m!==other
   m.landscape(level)

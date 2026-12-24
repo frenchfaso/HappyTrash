@@ -9,7 +9,7 @@ import {rejection} from './rejection'
 import {batchModel} from './batching'
 import {makeEffects} from './effects'
 import {binX} from './rules'
-import {point,top,tensionAt,rebound,groundY} from './physics'
+import {slingY,point,top,tensionAt,rebound,groundY} from './physics'
 const host=document.querySelector('#world'),canvas=document.createElement('canvas')
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(28,1,2,9000)
 const gl=canvas.getContext('webgl2',{alpha:true,antialias:true})
@@ -170,17 +170,17 @@ export function render(g){
  const pull=flight?tensionAt(t):result?0:1
  const snap=released?Math.sin(t*50)*Math.exp(-t*9):0
  const tension=Math.min(1,Math.hypot(u,v)/145)
- const ax=180-u*pull+snap*36*tension,ay=375+v*pull-snap*22*tension
+ const ax=180-u*pull+snap*36*tension,ay=slingY+v*pull-snap*22*tension
  if(released)point(u,v,t,position)
  const x=released?position[0]:ax,y=released?position[1]:ay
  const follow=released&&!reduced.matches?ease(t/.45)*(result?1-ease((g.delay-.12)/.65):1):0
  const z=1+.23*follow
  begin(446+114*Math.tanh((x-500)/240)*follow,height/2-baseline+51*Math.tanh((y-300)/150)*follow,z)
- environment(g.level)
+ environment(s.scene)
  const r=s.w/110,lip=groundY-s.w
  for(const b of s.blocks){
  const type=b[5]
- const o=use('prop'+b[0],()=>obstacle(type,b[2],b[3]),b[0]+b[2]/2,top(b,time)+b[3]/2)
+ const o=use('prop'+g.level+':'+b[0],()=>obstacle(type,b[2],b[3]),b[0]+b[2]/2,top(b,time)+b[3]/2)
  const kite=type==='kite'
  const breeze=reduced.matches?0:Math.sin(time*3)
  o.rotation.set(.05+(kite?.125*breeze:0),-.13+(kite?.2*Math.cos(time*2.7):type==='sail'?.044*breeze:0),kite?.145*breeze:type==='ring'?time*.7:0)
@@ -215,7 +215,7 @@ export function render(g){
  o.position.y-=squish*55*r
  })
  instances.shadow(180,494,40)
- const f=use('fork',fork,180,376,0)
+ const f=use('fork',fork,180,slingY+1,0)
  f.rotation.y=-.09
  for(const k of [-1,1]){
  const arm=f.getObjectByName(k<0?'port':'starboard')
@@ -232,7 +232,7 @@ export function render(g){
  pouch.scale.set(15,9,5);pouch.rotation.z=snap
  if(released&&t<.35)for(let i=0;i<9;i++){
  const a=i*.698,dist=25+t*158
- instances.band(180+Math.cos(a)*dist,375+Math.sin(a)*dist,180+Math.cos(a)*(dist+17),375+Math.sin(a)*(dist+17),2*(1-t/.35),0xffec72,45)
+ instances.band(180+Math.cos(a)*dist,slingY+Math.sin(a)*dist,180+Math.cos(a)*(dist+17),slingY+Math.sin(a)*(dist+17),2*(1-t/.35),0xffec72,45)
  }
  const waitingScale=1.51,front=85,spacing=93
  const itemId=g.ball?-1:ids.get(g.items[g.index])

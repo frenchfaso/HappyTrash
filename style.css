@@ -71,7 +71,16 @@ button svg{filter:drop-shadow(0 .08em #0736534d)}
 .rating svg{stroke:var(--ink);stroke-width:1.8;stroke-linejoin:round}
 .lit{color:#ffce1d}
 @keyframes star{from{opacity:0;scale:.2;transform:rotate(-30deg)}}
-.stop .rating{position:absolute;top:83%;font-size:3.15cqw}
+.sceneStars{position:absolute;top:81%;font-size:2.55cqw;display:flex;align-items:center;gap:.22em;padding:.13em .48em;border-radius:1em;background:var(--ink)}
+.sceneStars svg{color:#ffda25}
+.challenges{display:grid;grid-template-columns:repeat(3,1fr);gap:1em;margin:1.35em 0 1.65em}
+.challenge{position:relative;flex-direction:column;gap:.55em;padding:.7em .25em;border-radius:1em}
+.challenge b{font:400 2.2em/1 var(--title);paint-order:stroke;-webkit-text-stroke:.08em var(--ink);filter:drop-shadow(0 .05em var(--ink))}
+.challenge:disabled{background:linear-gradient(#8eacc7,#55769a);box-shadow:inset 0 .11em #ffffff80,inset 0 -.16em #385577,0 var(--raised) var(--ink);cursor:default}
+.challenge>svg{height:1.35em;width:1.35em}
+.challenge>span{display:flex;align-items:center;gap:.13em}
+.challenge>span:last-of-type{background:var(--ink);padding:.22em .55em;border-radius:1em;text-shadow:none;gap:.33em}
+.challenge .rating{color:#6193b9;stroke:var(--ink);stroke-width:1.7;font-size:1.16em}
 .end .rating{font-size:clamp(35px,min(11cqh,14cqw),83px);margin:.23em auto .1em}
 .stageName,.summary{color:#184969}
 .stats{display:flex;align-items:center;justify-content:center;gap:1em;padding:.5em 0;font-size:1.15em}
@@ -95,7 +104,7 @@ button svg{filter:drop-shadow(0 .08em #0736534d)}
 .feedback strong{display:flex;align-items:center;justify-content:center;gap:.14em;font-size:1.19em;font-weight:400;color:white;paint-order:stroke}
 .bad{color:#ffe7c2}
 .rejected{top:9%;font-size:min(4.6cqh,4cqw);rotate:-3deg}
-.guide{position:absolute;left:calc(50% - min(30.5vw,61dvh));top:calc(82.4% - min(9.17vw,18.33dvh));width:min(9.17vw,18.33dvh);height:auto;filter:drop-shadow(0 2px 0 #102e5073);animation:pull 1.9s ease infinite}
+.guide{position:absolute;left:calc(50% - min(30.5vw,61dvh));top:calc(82.4% - min(10.58vw,21.17dvh));width:min(9.17vw,18.33dvh);height:auto;filter:drop-shadow(0 2px 0 #102e5073);animation:pull 1.9s ease infinite}
 @keyframes pull{0%{opacity:0}24%{opacity:1}72%,100%{opacity:0;transform:translate(-39%,27%)}}
 .opening .logo{top:23%;font-size:17cqh}
 .opening>.center:last-child{top:55%}
@@ -132,7 +141,7 @@ button svg{filter:drop-shadow(0 .08em #0736534d)}
 @media(pointer:coarse){.keys{display:none}}
 @media(max-width:470px){.intro{display:none}}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-iteration-count:1!important;transition:none!important}.intro{display:none}}
-.stop>.leaf{position:absolute;top:-.28em;right:-.26em;font-size:.92em;filter:drop-shadow(0 1px #8d4500) drop-shadow(0 0 1px white)}
+.challenge>.leaf{position:absolute;top:-.28em;right:-.26em;font-size:.92em;filter:drop-shadow(0 1px #8d4500) drop-shadow(0 0 1px white)}
 .stopLabel{top:141%}
 @media(min-height:600px) and (min-aspect-ratio:3/2){.chart{max-height:58cqh}}
 @media(max-height:360px){.levels .panel{padding:9px 10px 11px}.levels .controls{margin-top:7px}.guidePanel .legend{margin:.65cqh 0}}

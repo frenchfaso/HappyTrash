@@ -1,3 +1,4 @@
+import {perScene} from './progress'
 import {place} from './language'
 export {place}
 const paths={
@@ -22,7 +23,7 @@ export const btn=(id,label,pic='',cls='')=>`<button data-id="${id}" aria-label="
 export const stars=n=>`<span aria-label="${n}/3" class="rating">${[0,1,2].map(i=>`<i class="${i<n?'lit':''}" style="--d:${i*.13}s">${icon('star')}</i>`).join('')}</span>`
 export const guideHand=`<svg aria-hidden="true" class="guide" viewBox="0 0 126 116"><g stroke="#0a3154" stroke-linejoin="round" stroke-width="4"><path d="M75 26L26 65L21 51L9 91L54 86L39 78L88 39Z" fill="#ffda32"/><g class="hand"><path fill="white" d="M65 70L47 50Q41 38 55 42L67 51L52 20Q48 7 59 8Q63 8 66 14L76 32Q78 22 88 27Q94 20 102 28Q111 26 115 38Q123 56 113 69L111 73L81 85Z"/><path fill="#42c7fc" d="M78 80L116 67L121 80L82 94Z"/></g></g></svg>`
 // Illustrated overview of the walk. Waypoint coordinates are shared by the trail and buttons.
-export function route(best,open,leaves){
+export function route(best,open,canPlay){
  const pts=[[10,64],[29,34],[49,59],[70,32],[90,57]]
  const fir=(x,y)=>`<g transform="translate(${x} ${y})"><ellipse cy="9" rx="14" ry="5" fill="#438a56"/><path fill="#168665" d="M0 -34L-13 6H13Z"/><path fill="#31aa61" d="M0 -34L-13 6H0Z"/></g>`
  const roof=(x,y)=>`<g transform="translate(${x} ${y})"><path fill="#fff5c8" d="M0 0H25V21H0Z"/><path fill="#946049" d="M10 10H16V21H10Z"/><path fill="#ef6941" d="M-5 3L12 -11L30 3Z"/></g>`
@@ -43,5 +44,10 @@ export function route(best,open,leaves){
  <path d="${trail}" fill="none" stroke="#db9753" stroke-width="5" stroke-dasharray="3 12" stroke-linecap="round"/>
  <g transform="translate(219 270)"><path d="M-26 0H26L17 9H-17Z" fill="#115281"/><path d="M-2 -46V-4H-23Z" fill="#fff"/><path d="M3 -30V-4H23Z" fill="#ff7141"/></g>
  <path d="M517 269h55m-70 8h30m45 -6h12" stroke="#94f4ff" stroke-width="4" stroke-linecap="round"/>
- </svg>${pts.map(([x,y],i)=>`<button class="stop ${i===open&&!best[i]?'nextStop':''}" style="left:${x}%;top:${y}%" data-id="l${i}" aria-label="${i+1} · ${place(i)}" ${i>open?'disabled':''}>${i>open?icon('lock'):i+1}<span class="stopLabel">${place(i)}</span>${i<=open?stars(best[i]):''}${leaves[i]?'<i class="leaf"></i>':''}</button>`).join('')}</div>`
+ </svg>${pts.map(([x,y],i)=>{
+ const start=i*perScene,locked=!canPlay(start)
+ const count=best.slice(start,start+perScene).reduce((a,b)=>a+b,0)
+ return `<button class="stop ${open>=start&&open<start+perScene?'nextStop':''}" style="left:${x}%;top:${y}%" data-id="c${i}" aria-label="${place(i)} · ★ ${count}/9" ${locked?'disabled':''}>
+ ${locked?icon('lock'):i+1}<span class="stopLabel">${place(i)}</span>${locked?'':`<span class="sceneStars">${icon('star')}${count}/9</span>`}</button>`
+ }).join('')}</div>`
 }

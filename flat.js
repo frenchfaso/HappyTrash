@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {bin,sling,svg,names,beachBall} from './art'
 import {binX} from './rules'
-import {point,top,tensionAt,rebound,minPull} from './physics'
+import {slingY,point,top,tensionAt,rebound,minPull} from './physics'
 import {prediction} from './simulation'
 import {rejection} from './rejection'
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
@@ -48,7 +48,7 @@ function draw(url,x,y,w,h,angle=0){
 export function render(g){
  const {stage:s,aim:[u,v],time,phase,t}=g
  const flying=phase==='flight'&&t>=0,result=phase==='result',pull=phase==='flight'?tensionAt(t):1
- const [x,y]=flying||result?point(u,v,t):[180-u*pull,375+v*pull]
+ const [x,y]=flying||result?point(u,v,t):[180-u*pull,slingY+v*pull]
  const follow=flying?Math.min(1,t*3):result?Math.max(0,Math.min(1,t*3)*(1-g.delay*1.6)):0
  zoom=1+.22*follow;cx=500+Math.max(-79,Math.min(79,x-500))*follow;cy=300+Math.max(-45,Math.min(45,y-300))*follow
  camera.zoom=zoom;camera.position.x=cx-500;camera.position.y=300-cy;camera.updateProjectionMatrix()
@@ -81,10 +81,11 @@ export function render(g){
  if(qx<size/2)break
  draw(g.items[i].url,qx,494-size*.3*ratio,size,size*.6*ratio,-.18)
  }
- draw(sling,180,430,sw,144)
+ const length=(494-slingY)*210/175
+ draw(sling,180,slingY+length*(.5-23/210),sw,length)
  for(const a of [-1,1]){
- const dx=(flying||result?180:x)-180-a*sw*.34,dy=flying||result?0:y-375
- draw(rope,180+a*sw*.34+dx/2,375+dy/2,Math.hypot(dx,dy),6,Math.atan2(dy,dx))
+ const dx=(flying||result?180:x)-180-a*sw*.34,dy=flying||result?0:y-slingY
+ draw(rope,180+a*sw*.34+dx/2,slingY+dy/2,Math.hypot(dx,dy),6,Math.atan2(dy,dx))
  }
  if(phase==='aim'&&u>=minPull){
  const path=prediction(g)

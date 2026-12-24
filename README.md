@@ -8,33 +8,35 @@ Trascina verso sinistra e in basso, poi rilascia. Puoi cominciare il gesto in qu
 
 L'audio si attiva al primo gesto. Il pulsante con la sigla della lingua apre il selettore per inglese, italiano, tedesco, spagnolo, francese, russo e cinese semplificato. La modalità automatica sceglie la prima lingua disponibile fra quelle del browser, con l’inglese come ripiego. La selezione manuale rimane attiva finché non scegli di nuovo la modalità automatica. Il gioco conserva stelle, foglie, record e preferenze nella memoria locale del browser quando disponibile. Le regole di raccolta riprendono il cartello del lungolago fornito come riferimento.
 
-## Le cinque tappe
+## Cinque tappe, 15 livelli
 
-| Tappa | Centri richiesti | Tiri | Sfida |
-| --- | ---: | ---: | --- |
-| Lungolago | 2 | 3 | Il bidone si allontana dopo ogni tiro |
-| Porto vecchio | 3 | 4 | Due altezze e un palo |
-| Spiaggia del surf | 4 | 6 | Tre bidoni e una tavola |
-| Prato sul lago | 5 | 7 | Quattro bidoni, vela e salvagente |
-| Baia al tramonto | 6 | 8 | Cinque bidoni, boa e aquilone in movimento |
+Scegli una località sulla mappa e poi uno dei tre livelli. Il bersaglio su ogni pulsante indica quanti centri servono sui tiri disponibili. Gioca riparte dal primo livello incompleto. Ogni livello ha un record, una foglia e tre stelle, per un totale di 15 foglie e 45 stelle. I progressi della versione a cinque livelli vengono trasferiti alla prima sfida della località corrispondente. Le località già accessibili restano aperte e il salvataggio originale è conservato.
+
+| Tappa | Livelli | Centri / tiri | Sfida |
+| --- | --- | --- | --- |
+| Lungolago | 1–3 | 2/3 · 3/4 · 3/4 | Distanza, secondo bidone e primo palo |
+| Porto vecchio | 4–6 | 3/4 · 4/6 · 4/6 | Pedane, boa e doppio ormeggio |
+| Spiaggia del surf | 7–9 | 4/6 · 5/7 · 5/7 | Tavola, vela e salvagente |
+| Prato sul lago | 10–12 | 5/7 · 6/8 · 6/8 | Quattro bidoni e l’arrivo dell’aquilone |
+| Baia al tramonto | 13–15 | 6/8 · 7/9 · 8/9 | Cinque bidoni e fino a tre ostacoli insieme |
 
 Le ambientazioni 3D riprendono il pavé della [passeggiata di Torbole](https://www.garda-see.com/it/localita/torbole-nago), la banchina e la Casa del Dazio del [porticciolo](https://www.gardatrentino.it/it/info/il-porticciolo-di-torbole-_13656), i ciottoli e il prato di [Al Cor](https://www.camping-al-cor.it/de). La quinta tappa si gioca su un pontile al tramonto. Sul lago passa anche una tavola da pump foil senza vela. Ciclista, anatre e cigno possono coprire per un attimo la visuale senza deviare i lanci.
 
-La colonna sonora comprende sei temi originali di ispirazione caraibica, con steelpan, basso e accordi in levare. Il menu usa `midi/0.mid` e i cinque livelli usano i file da `midi/1.mid` a `midi/5.mid`. Ogni tema dura 16 battute a 112 BPM. Al cambio di scena la nuova traccia entra sul battito con una dissolvenza incrociata a potenza costante di due battiti (1,07 secondi). I vecchi MP3 in `music/` restano in archivio e sono esclusi dalla build.
+La colonna sonora comprende sei temi originali di ispirazione caraibica, con steelpan, basso e accordi in levare. Il menu usa `midi/0.mid` e le cinque località usano i file da `midi/1.mid` a `midi/5.mid`. Ogni tema dura 16 battute a 112 BPM. Al cambio di scena la nuova traccia entra sul battito con una dissolvenza incrociata a potenza costante di due battiti (1,07 secondi). I vecchi MP3 in `music/` restano in archivio e sono esclusi dalla build.
 
 Le registrazioni di Sound sono state trascritte in MIDI con Basic Pitch e analisi degli attacchi. [SpessaSynth Core](https://github.com/spessasus/spessasynth_core) esegue ciascun MIDI in un Web Worker al cambio di scena. Web Audio ripete il risultato in stereo. Il banco compresso `midi/Garda.sf3` contiene una selezione di strumenti di [GeneralUser GS 2.0.3](https://github.com/mrbumpy409/GeneralUser-GS) di S. Christian Collins. Nella [licenza](./midi/LICENSE.txt) l’autore segnala che l’origine di alcuni campioni non è interamente documentata.
 
-Ogni livello ha un ambiente sonoro distinto di 19 secondi in stereo nei file Ogg Vorbis in `ambience/`. Le onde del lungolago, gli ormeggi del porto, gli spruzzi sulla spiaggia, il vento sul prato e l’acqua sotto il pontile seguono il comando degli effetti sonori. Disattiva solo la musica per giocare con i suoni del lago. Gli ambienti e le musiche sono stati generati con Sound e adattati per la riproduzione continua.
+Ogni località ha un ambiente sonoro distinto di 19 secondi in stereo nei file Ogg Vorbis in `ambience/`. Le onde del lungolago, gli ormeggi del porto, gli spruzzi sulla spiaggia, il vento sul prato e l’acqua sotto il pontile seguono il comando degli effetti sonori. Disattiva solo la musica per giocare con i suoni del lago. Gli ambienti e le musiche sono stati generati con Sound e adattati per la riproduzione continua.
 
 Il catalogo riprende i 24 disegni sopra i bidoni del cartello, comprese le due varianti di bottiglia in vetro e le due lattine. I sacchi domestici barrati sono esclusi.
 
 Ogni tappa presenta oggetti diversi in ordine casuale, a partire dalla nuova categoria. Rigiocando subito si ripete la stessa sequenza. Un impatto elimina un ostacolo fisso al costo di un tiro.
 
-- Dal secondo livello puoi toccare la pallina o premere B per caricarla al posto del rifiuto. Tocca di nuovo per annullare. La pallina si consuma al lancio anche se manchi il bersaglio. Può eliminare un solo ostacolo, anche l’aquilone in movimento, lascia intatti serie e tiri e non raccoglie la foglia. Se completi il livello senza usarla ricevi 150 punti extra. Le stelle dipendono solo dai tiri con i rifiuti.
+- Dal terzo livello puoi toccare la pallina o premere B per caricarla al posto del rifiuto. Tocca di nuovo per annullare. La pallina si consuma al lancio anche se manchi il bersaglio. Può eliminare un solo ostacolo, anche l’aquilone in movimento, lascia intatti serie e tiri e non raccoglie la foglia. Se completi il livello senza usarla ricevi 150 punti extra. Le stelle dipendono solo dai tiri con i rifiuti.
 - Un bidone sbagliato risputa il rifiuto e il tiro è perso.
 - Ogni rifiuto nel bidone giusto vale 100 punti, con altri 50 per un centro preciso.
 - Dal secondo centro consecutivo il bonus serie aumenta di 25 punti per tiro, fino a 100.
-- Attraversa la foglia dorata e centra il bidone corretto nello stesso tiro per 200 punti extra, una volta per tappa. Completa il livello per conservarla sulla mappa.
+- Attraversa la foglia dorata e centra il bidone corretto nello stesso tiro per 200 punti extra, una volta per livello. Completa il livello per conservarla sulla mappa.
 - Se raggiungi l'obiettivo ottieni tre stelle senza errori, due con un errore e una con due errori.
 
 ## Prova in Wi-Fi
@@ -55,7 +57,7 @@ La simulazione su XY mantiene Z costante. Anteprima e lancio condividono la stes
 
 I confronti richiedono il commit locale originale `ca8e08d`. Non cambiano il branch attivo o i salvataggi.
 
-- `npm run bench` confronta il tempo per 103.180 traiettorie, con due prove di riscaldamento e la mediana delle cinque successive.
+- `npm run bench` confronta il tempo per le traiettorie dei 15 livelli, con due prove di riscaldamento e la mediana delle cinque successive.
 - `npm run bench:render` prepara le due versioni per il confronto grafico. Esegui `npm run dev` e apri `/tools/compare.html` sul server Vite. Ricarica dopo un cambio di dimensioni. Sotto i 1000 pixel di larghezza la densità di rendering è 2, altrimenti 1. Ripeti la preparazione se modifichi i sorgenti.
 
-Il test grafico riproduce gli stessi 72 fotogrammi nei livelli 3 e 5. Mostra le mediane del tempo di invio dei comandi e dell’intervallo tra fotogrammi, le medie delle chiamate e dei triangoli, i MiB dei buffer geometrici visibili e lo scarto assoluto medio RGBA dell’ultimo fotogramma WebGL. I MiB escludono texture e render target. La colonna `burst ms` misura il tempo per fotogramma in cinque serie da 12 render con lettura finale dalla GPU. Questo dato varia con il carico della macchina. La simulazione dello schermo mobile usa la GPU del computer.
+Il test grafico riproduce gli stessi 72 fotogrammi nelle configurazioni originali 3 e 5. Mostra le mediane del tempo di invio dei comandi e dell’intervallo tra fotogrammi, le medie delle chiamate e dei triangoli, i MiB dei buffer geometrici visibili e lo scarto assoluto medio RGBA dell’ultimo fotogramma WebGL. I MiB escludono texture e render target. La colonna `burst ms` misura il tempo per fotogramma in cinque serie da 12 render con lettura finale dalla GPU. Questo dato varia con il carico della macchina. La simulazione dello schermo mobile usa la GPU del computer.

@@ -1,4 +1,5 @@
 import './style.css'
+import {restore,available,perScene} from './progress.js'
 import {lang,tr,binNames,language,switchLanguage,itemName as localizedItem,languages,preference} from './language'
 import {field,unit} from './layout'
 import {landscape} from './lake'
@@ -16,16 +17,16 @@ const audioButtons=()=>btn('music',tr('music'),'music','round')+btn('sound',tr('
 const homeBtn=()=>btn('home',tr('menu'),'home','round')
 const playBtn=()=>btn('play',tr('play'),'play','gold')
 const total=()=>best.reduce((a,b)=>a+b,0)
-const unlocked=()=>best.indexOf(0)===-1?4:best.indexOf(0)
-let best=[0,0,0,0,0],records=[...best],leaves=[...best],g,screen,drag,last=performance.now(),fromPause=false
-try{
- const saved=JSON.parse(localStorage.happyTrashV1)
- if(saved.best?.length===5&&saved.best.every(n=>Number.isInteger(n)&&n>=0&&n<=3))best=saved.best
- if(saved.records?.length===5)records=saved.records
- if(saved.leaves?.length===5)leaves=saved.leaves
- for(const k of Object.keys(options))if(typeof saved.options?.[k]==='boolean')options[k]=saved.options[k]
-}catch{}
-function save(){try{localStorage.happyTrashV1=JSON.stringify({best,records,leaves,options})}catch{}}
+const maxStars=stages.length*3
+const levelTitle=i=>(i+1)+' · '+place(stages[i].scene)
+let g,screen,drag,last=performance.now(),fromPause=false,saved
+try{saved=JSON.parse(localStorage.happyTrashV2??localStorage.happyTrashV1)}catch{}
+const progress=restore(saved)
+const {best,records,leaves}=progress
+const canPlay=i=>available(progress,i)
+const nextOpen=()=>best.indexOf(0)
+for(const k of Object.keys(options))if(typeof saved?.options?.[k]==='boolean')options[k]=saved.options[k]
+function save(){try{localStorage.happyTrashV2=JSON.stringify({...progress,options})}catch{}}
 function audioState(){for(const k of ['music','sound']){
  const b=ui.querySelector('[data-id='+k+']')
  if(b){b.classList.toggle('off',!options[k]);b.setAttribute('aria-pressed',options[k])}
@@ -75,7 +76,18 @@ function languageMenu(){
 }
 function levels(){
  theme(0)
- panel('levels',tr('choose'),route(best,unlocked(),leaves),homeBtn()+`<span class="tally">${icon('star')} ${total()} / 15</span><span class="tally">${leaf} ${leaves.filter(Boolean).length} / 5</span>`)
+ panel('levels',tr('choose'),route(best,nextOpen(),canPlay),homeBtn()+`<span class="tally">${icon('star')} ${total()} / ${maxStars}</span><span class="tally">${leaf} ${leaves.filter(Boolean).length} / ${stages.length}</span>`)
+}
+function chapter(scene){
+ const first=scene*perScene
+ const cards=stages.slice(first,first+perScene).map((s,j)=>{
+  const i=first+j,locked=!canPlay(i)
+  return `<button data-id="l${i}" class="challenge ${i===nextOpen()?'gold':''}" ${locked?'disabled':''}
+   aria-label="${levelTitle(i)} · ${tr('hits')} ${s.goal}/${s.shots} · ★ ${best[i]}/3">
+   <b>${i+1}</b>${locked?icon('lock'):stars(best[i])}
+   <span>${icon('target')} ${s.goal}/${s.shots}</span>${leaves[i]?leaf:''}</button>`
+ }).join('')
+ panel('chapter',place(scene),`<div class="challenges">${cards}</div>`,btn('levels',tr('back'),'map'))
 }
 const ballName=()=>tr('ball')
 const ballIcon=()=>`<img class="beachBall" src="${beachBall}" alt="">`
@@ -97,34 +109,35 @@ const target=()=>g.hits>=g.stage.goal?'✓ '+g.hits:g.hits+'/'+g.stage.goal
 function pause(){
  drag=null
  if(g.phase==='aim')g.aim=[0,0]
- panel('pause',tr('paused'),`<div class="stageName">${g.level+1} · ${place(g.level)}</div>
+ panel('pause',tr('paused'),`<div class="stageName">${levelTitle(g.level)}</div>
  <div class="stats"><span>${icon('target')}${target()}</span><span>${icon('trophy')}${g.points}</span></div>
  ${g.hasBall&&!g.ballUsed?`<div class="ballLesson">${ballIcon()} ${ballLesson()}</div>`:''}
  ${records[g.level]?`<small>${tr('best')} · ${records[g.level]}</small>`:''}
  <div class="row">${audioButtons()}${btn('guide',tr('waste'))}</div>`,homeBtn()+btn('retry',tr('restart'),'retry','round')+btn('resume',tr('resume'),'play','gold'))
 }
 function finish(){
- const n=rating(g),win=n>0,final=win&&g.level===4
+ const n=rating(g),win=n>0,wasComplete=nextOpen()<0
  const extra=spareBonus(g)
  g.points+=extra
- const pb=g.points>records[g.level],newLevel=win&&!best[g.level]&&!final
+ const pb=g.points>records[g.level],newLevel=win&&g.level+1<stages.length&&!canPlay(g.level+1)
  if(win){
  best[g.level]=Math.max(n,best[g.level])
  records[g.level]=Math.max(g.points,records[g.level])
  if(g.collected)leaves[g.level]=1
  save()
  }
+ const final=win&&nextOpen()<0&&(!wasComplete||g.level===stages.length-1)
  fx(win?'win':'miss')
  const title=final?tr('clean'):win?tr('complete'):tr('again')
- const summary=final?tr('all')+' · '+total()+' / 15 ★':win?(newLevel?tr('unlocked')+' · '+place(g.level+1):place(g.level)):tr('target')+' · '+g.stage.goal
+ const summary=final?tr('all')+' · '+total()+' / '+maxStars+' ★':win?(newLevel?tr('unlocked')+' · '+levelTitle(g.level+1):levelTitle(g.level)):tr('target')+' · '+g.stage.goal
  const score=pb?tr('record'):tr('best')+' · '+records[g.level]
  panel('end',title,`${win?stars(n):''}<div class="stats"><span>${icon('target')}${g.hits}/${g.items.length}</span><span>${icon('trophy')}${g.points}</span>${g.collected?leaf:''}</div>
  <div class="summary">${extra?`<span class="savedBall">${ballIcon()} +${extra}</span>`:''}${summary}</div>${win?`<small>${score}</small>`:''}`,
  homeBtn()+btn('retry',tr('retry'),'retry',win?'round':'gold')+(win?final?btn('levels',tr('levels'),'map','gold'):btn('next',tr('next'),'play','gold'):''))
 }
 function start(level,retry=false){
- landscape(level);theme(level+1)
  const stage={...stages[level],blocks:[...stages[level].blocks]}
+ landscape(stage.scene);theme(stage.scene+1)
  const items=retry?g.items:deck(stage,trash)
  g={stage,level,items,hasBall:stage.blocks.length>0,ball:false,ballUsed:false,index:0,hits:0,phase:'aim',time:0,t:0,aim:[0,0],points:0,streak:0,perfect:false,collected:false,loaded:0}
  showScene(true);hud(true)
@@ -138,7 +151,7 @@ function hud(intro=false,draw=true){
  <i class="spacer"></i><span class="points">${g.collected?leaf:''}<b>${g.points}</b></span>
  <span class="hud shots" aria-label="${tr('left')}">${icon('sling')} ${g.items.length-g.index}</span></div>
  ${!g.level&&!g.index&&g.phase==='aim'?guideHand:''}
- ${intro?`<div class="intro center">${g.level+1} · ${place(g.level)}</div>`:''}
+ ${intro?`<div class="intro center">${levelTitle(g.level)}</div>`:''}
  <div aria-live="polite" id="msg"></div>`
  world.setAttribute('aria-label',g.ball?ballName():itemName(item))
  if(g.phase==='result')feedback()
@@ -156,9 +169,10 @@ ui.onclick=e=>{
  if(Object.hasOwn(options,id)){options[id]=!options[id];save();audioState()}
  unlock();fx('tap')
  if(id.startsWith('lang-')){switchLanguage(id.slice(5));home();return}
- const actions={enter,swap,language:languageMenu,home,levels,help,guide,pause,resume:hud,retry:()=>start(g.level,true),next:()=>start(g.level+1),play:()=>start(best[4]?0:unlocked())}
+ const actions={enter,swap,language:languageMenu,home,levels,help,guide,pause,resume:hud,retry:()=>start(g.level,true),next:()=>start(g.level+1<stages.length?g.level+1:nextOpen()),play:()=>start(Math.max(0,nextOpen()))}
  if(actions[id])actions[id]()
- else if(/^l[0-4]$/.test(id)&&+id[1]<=unlocked())start(+id[1])
+ else if(/^c\d+$/.test(id)&&canPlay(+id.slice(1)*perScene))chapter(+id.slice(1))
+ else if(/^l\d+$/.test(id)&&canPlay(+id.slice(1)))start(+id.slice(1))
 }
 function feedback(){
  const headline=g.ball?(g.cleared?tr('clear'):tr('miss')):g.correct?(g.perfect?tr('bull'):g.streak>=2?tr('streak')+' ×'+g.streak:''):g.hit>=0?binNames()[g.items[g.index].id]:g.hit===-2?tr('blocked'):tr('miss')
@@ -197,6 +211,7 @@ addEventListener('keydown',e=>{
  if(e.key==='Escape'){
  if(screen==='game')pause()
  else if(screen==='pause')hud()
+ else if(screen==='chapter')levels()
  else if(screen==='guidePanel'&&fromPause)pause()
  else home()
  return
