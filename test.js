@@ -1,0 +1,212 @@
+import {readFileSync} from 'node:fs'
+import assert from 'node:assert/strict'
+import {itemName,detectLanguage,languages,labels,binNames,messages,switchLanguage,place} from './language.js'
+import {stages,collision,trace,deck,rating,scoreShot,recovery,binX,nextShot,canSwap,swapBall,spareBonus} from './rules.js'
+import {trash} from './art.js'
+import {fork,itemModel,obstacle,platform,binModel,goldenLeaf} from './models.js'
+import {batchModel} from './batching.js'
+import {rejection,spitAt} from './rejection.js'
+
+for(const stage of stages){
+ for(let trial=0;trial<50;trial++){
+ const batch=deck(stage,trash)
+ assert.equal(batch.length,stage.shots)
+ assert.equal(new Set(batch).size,batch.length)
+ assert.equal(batch[0].id,stage.xs.length-1)
+ assert.equal(new Set(batch.map(o=>o.id)).size,stage.xs.length)
+ if(stage.xs.length>1)assert.ok(batch.every((o,i)=>!i||o.id!==batch[i-1].id))
+ }
+ const positions=stage.stops?.map(x=>[x])??[stage.xs]
+ for(const xs of positions)for(const start of [0,.45,.82,1.33,1.78]){
+ const s={...stage,xs}
+ const counts=xs.map(()=>0)
+ let bonuses=0
+ for(let u=12;u<=144;u+=2)for(let v=15;v<=101;v+=2){
+ const {hit,leafAt}=trace(s,u,v,start)
+ if(hit>=0){
+ counts[hit]++
+ if(leafAt!==null)bonuses++
+ }
+ }
+ assert.ok(counts.every(n=>n>0),JSON.stringify({start,xs,counts}))
+ assert.ok(bonuses>0,JSON.stringify({start,xs,bonuses}))
+ }
+}
+assert.equal(collision(stages[1],400,380,0,410),-2)
+assert.equal(collision(stages[1],842,284,0,351),1)
+assert.equal(collision(stages[0],380,496,0,410),-1)
+console.log('Bersagli e bonus accessibili in 5 fasi, incluse tutte e tre le distanze iniziali.')
+
+const g={stage:{...stages[0]},items:deck(stages[0],trash),index:0,hits:0,streak:0,points:0,collected:false}
+for(const [i,x] of stages[0].stops.entries()){
+ assert.equal(g.stage.xs[0],x)
+ g.path={hit:i===0?-1:0,x,leafAt:.5}
+ scoreShot(g)
+ assert.equal(g.bonus,i===1)
+ assert.equal(g.points,[0,350,525][i])
+ assert.equal(rating(g),i===2?2:0)
+ if(i===2)break
+ g.phase='result'
+ g.delay=0
+ assert.equal(binX(g,0),x)
+ g.delay=recovery(g)
+ assert.equal(binX(g,0),stages[0].stops[i+1])
+ nextShot(g)
+}
+assert.equal(stages[0].xs[0],stages[0].stops[0])
+assert.equal(rating({...g,hits:3}),3)
+assert.equal(rating({stage:stages[4],items:deck(stages[4],trash),hits:6}),1)
+console.log('Sequenze, stelle, bonus singolo, precisione, serie e ripristino del primo livello verificati.')
+
+// Only a wrong category gets a return arc. It cannot score a second hit.
+for(const stage of stages.slice(1))for(const hit of stage.xs.keys()){
+ const item=trash.find(o=>o.id!==hit)
+ const shot={items:[item],index:0,stage,hits:0,points:100,streak:1,phase:'result',path:{hit,x:stage.xs[hit],leafAt:.2}}
+ scoreShot(shot)
+ const pose=delay=>rejection({...shot,delay})
+ assert.equal(pose(.2).item,null)
+ assert.equal(pose(.2).face,1)
+ assert.equal(pose(spitAt+.12).face,2)
+ const peak=pose(spitAt+.4)
+ assert.ok(peak.item.x<stage.xs[hit]&&peak.item.y<peak.rim-100)
+ assert.equal(peak.face,3)
+ assert.equal(pose(recovery(shot)).item,null)
+ assert.equal(shot.streak,0)
+ assert.equal(shot.points,100)
+ assert.equal(shot.hits,0)
+ assert.equal(shot.bonus,false)
+ assert.equal(rejection({...shot,correct:true}),null)
+ assert.equal(rejection({...shot,phase:'aim'}),null)
+ for(const hit of [-1,-2,-3])assert.equal(rejection({...shot,hit}),null)
+}
+console.log('Reazioni ai bidoni sbagliati verificate per ogni bersaglio.')
+
+// Verify model assembly independently of the browser canvas rasterizer.
+globalThis.Path2D=class {}
+globalThis.document={createElement:()=>({getContext:()=>({fillText(){},fill(){},fillRect(){}})})}
+assert.ok(batchModel(fork()).getObjectByName('port'))
+assert.ok(goldenLeaf().children.length)
+for(let i=0;i<trash.length;i++){
+ const obj=batchModel(itemModel(i))
+ assert.ok(obj.children.length)
+ obj.traverse(m=>{
+  if(!m.isMesh)return
+  const {position,normal,finishId}=m.geometry.attributes
+  assert.ok(position.array.every(Number.isFinite))
+  if(normal)assert.ok(normal.array.every(Number.isFinite))
+  if(m.material.isMeshToonMaterial)assert.equal(finishId.count,position.count)
+ })
+ const glass=obj.children.filter(m=>m.material.name==='Lake glass')
+ assert.equal(glass.length,trash[i].id===1?1:0)
+ if(glass.length)assert.ok(glass[0].material.transparent)
+}
+for(const [i,stage] of stages.entries()){
+ assert.ok(batchModel(binModel(i)).userData.lid.children.length)
+ for(const [,,w,h,,type] of stage.blocks)assert.ok(obstacle(type,w,h).children.length)
+ stage.lifts.forEach((h,i)=>{if(h)assert.ok(platform(stage.w,h,i).children.length)})
+}
+
+const banana=itemModel(0)
+for(const peel of banana.children.filter(m=>m.geometry.parameters?.radialSegments===14)){
+ const {normal,position}=peel.geometry.attributes
+ const mid=10*15
+ const front=mid+10,back=mid+3
+ assert.ok((position.getZ(front)-position.getZ(back))*(normal.getZ(front)-normal.getZ(back))>0)
+}
+const kite=batchModel(obstacle('kite',90,88))
+assert.equal(kite.userData.tail.parent,kite)
+for(let i=0;i<5;i++){
+ const bin=batchModel(binModel(i))
+ const face=bin.children.find(c=>c.userData.articulated)
+ assert.ok(face)
+ bin.userData.act(1,-1,.3,0,0,false,false)
+ assert.ok(face.visible)
+ bin.userData.act(1,0,0,0,0,true,false)
+ assert.ok(!face.visible)
+}
+assert.equal(trash.length,24)
+
+assert.deepEqual(stages.map((_,id)=>trash.filter(o=>o.id===id).length),[6,4,6,4,4])
+assert.ok(batchModel(itemModel(-1)).children.length)
+for(const s of stages){
+ const fresh=()=>({stage:{...s,blocks:[...s.blocks]},hasBall:!!s.blocks.length,items:deck(s,trash),index:s.shots-1,hits:s.goal,phase:'aim',points:100,streak:1})
+ const g=fresh()
+ assert.equal(canSwap(g),!!s.blocks.length)
+ assert.equal(spareBonus(g),s.blocks.length?150:0)
+ assert.equal(spareBonus({...g,hits:0}),0)
+ if(!s.blocks.length)continue
+ for(const block of [...s.blocks,null]){
+ const game=fresh(),stars=rating(game)
+ swapBall(game);swapBall(game)
+ assert.equal(game.ball,false)
+ swapBall(game)
+ game.phase='result'
+ game.path={hit:block?-2:0,block,leafAt:.15}
+ scoreShot(game)
+ assert.equal(game.cleared,!!block)
+ assert.deepEqual(game.stage.blocks,s.blocks.filter(b=>b!==block))
+ assert.equal(game.points,100)
+ assert.equal(game.streak,1)
+ assert.equal(game.bonus,false)
+ assert.equal(spareBonus(game),0)
+ assert.equal(rating(game),stars)
+ nextShot(game)
+ assert.equal(game.index,s.shots-1)
+ assert.equal(game.ball,false)
+ assert.equal(canSwap(game),false)
+ }
+}
+console.log('24 oggetti, cambio pallina, ostacoli fissi e mobili, tiro finale, bonus e stelle verificati.')
+
+assert.equal(detectLanguage(['pl-PL','de-AT','it']), 'de')
+assert.equal(detectLanguage(['zh-Hans-CN']),'zh')
+assert.equal(detectLanguage([], 'fr-CA'),'fr')
+assert.equal(detectLanguage(['pt-BR','ja-JP']),'en')
+assert.equal(detectLanguage([]),'en')
+assert.equal(detectLanguage(['ES_mx']),'es')
+for(const row of Object.values(messages)){
+ assert.equal(row.length,Object.keys(languages).length)
+ assert.ok(row.every(Boolean))
+}
+globalThis.document.documentElement={}
+globalThis.document.querySelector=()=>({})
+for(const code of Object.keys(languages)){
+ switchLanguage(code)
+ assert.equal(labels().length,5)
+ assert.equal(binNames().length,5)
+ assert.ok(stages.every((_,i)=>place(i)))
+ assert.ok(trash.every((o,i)=>itemName(o,i)))
+ assert.equal(new Set(trash.map(itemName)).size,24)
+}
+console.log('Lingue, nomi, varianti regionali e ripiego inglese verificati.')
+
+// Aim a high arc across a full cycle of the moving kite.
+for(let step=0;step<24;step++){
+ const s=stages[4],stage={...s,blocks:[...s.blocks]}
+ const time=step/24*2*Math.PI/2.7
+ const game={stage,phase:'aim',time,index:0,items:deck(s,trash),points:0,hits:0,streak:0}
+ game.path=trace(stage,29,101,time)
+ assert.equal(game.path.block?.[5],'kite')
+ scoreShot(game)
+ assert.equal(game.cleared,false)
+ assert.equal(stage.blocks.length,2)
+ stage.blocks.shift()
+ assert.ok(canSwap(game))
+ swapBall(game)
+ scoreShot(game)
+ assert.ok(game.cleared)
+ assert.equal(stage.blocks.length,0)
+ nextShot(game)
+ assert.equal(game.index,0)
+ assert.equal(game.ballUsed,true)
+ assert.equal(trace(stage,29,101,time).block,null)
+ assert.equal(s.blocks.length,2)
+}
+console.log('Aquilone mobile verificato in 24 fasi del movimento.')
+
+const themes=[0,...stages.map((_,i)=>i+1)].map(i=>readFileSync(new URL('./music/'+i+'.mp3',import.meta.url)))
+for(const [i,song] of themes.entries()){
+ assert.ok(song.length>0)
+ assert.ok(themes.slice(0,i).every(other=>!song.equals(other)))
+}
+console.log('Sei tracce distinte per menu e livelli.')

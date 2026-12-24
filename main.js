@@ -1,0 +1,214 @@
+import './style.css'
+import {lang,tr,binNames,language,switchLanguage,itemName as localizedItem,languages,preference} from './language'
+import {field,unit} from './layout'
+import {landscape} from './lake'
+import {bin,trash,colors,beachBall} from './art'
+import {render,showScene} from './scene'
+import {options,unlock,fx,theme,impact} from './audio'
+import {sparePoints,spareBonus,swapBall,canSwap,stages,trace,deck,rating,scoreShot,releaseDelay,recovery,nextShot} from './rules'
+import {icon,btn,stars,route,place,guideHand} from './badges'
+
+const ui=document.querySelector('main'),world=document.querySelector('#world')
+const itemName=o=>localizedItem(o,trash.indexOf(o))
+const audioButtons=()=>btn('music',tr('music'),'music','round')+btn('sound',tr('sound'),'sound','round')
+const homeBtn=()=>btn('home',tr('menu'),'home','round')
+const playBtn=()=>btn('play',tr('play'),'play','gold')
+const total=()=>best.reduce((a,b)=>a+b,0)
+const unlocked=()=>best.indexOf(0)===-1?4:best.indexOf(0)
+let best=[0,0,0,0,0],records=[...best],leaves=[...best],g,screen,drag,last=performance.now(),fromPause=false
+try{
+ const saved=JSON.parse(localStorage.happyTrashV1)
+ if(saved.best?.length===5&&saved.best.every(n=>Number.isInteger(n)&&n>=0&&n<=3))best=saved.best
+ if(saved.records?.length===5)records=saved.records
+ if(saved.leaves?.length===5)leaves=saved.leaves
+ for(const k of Object.keys(options))if(typeof saved.options?.[k]==='boolean')options[k]=saved.options[k]
+}catch{}
+function save(){try{localStorage.happyTrashV1=JSON.stringify({best,records,leaves,options})}catch{}}
+function audioState(){for(const k of ['music','sound']){
+ const b=ui.querySelector('[data-id='+k+']')
+ if(b){b.classList.toggle('off',!options[k]);b.setAttribute('aria-pressed',options[k])}
+}}
+function home(){
+ landscape(0);theme(0);world.removeAttribute('aria-label');screen='home';showScene(false);fromPause=false
+ ui.innerHTML=`<div class="bar"><span class="place">${icon('pin')} Nago-Torbole</span><i class="spacer"></i><button data-id="language" aria-label="${tr('language')}" title="${tr('language')}">${lang.toUpperCase()}</button>${audioButtons()}</div>
+ <div class="logo center" aria-label="Happy Trash"><div data-t="HAPPY">HAPPY</div><div data-t="TRASH">TRASH</div><i class="spark"></i><i class="spark small"></i><i class="sprout"></i></div>
+ <div class="bins center">${[0,1,2,3,4].map(i=>`<img alt="" style="rotate:${(i-2)*5}deg;animation-delay:-${i*.6}s" src="${bin(i)}">`).join('')}</div>
+ <div class="actions center">${playBtn()}<div class="row">${btn('levels',tr('levels'),'map')}<button data-id="help" class="round" aria-label="${tr('help')}">?</button></div></div>`
+ audioState()
+}
+function panel(key,title,body,buttons){
+ screen=key
+ ui.innerHTML=`<section class="veil ${key}"><div class="panel"><h1>${title}</h1>${body}<div class="row controls">${buttons}</div></div></section>`
+ audioState()
+}
+const leaf='<i aria-hidden="true" class="leaf"></i>'
+function languageMenu(){
+ const choices={auto:tr('auto'),...languages}
+ const buttons=Object.entries(choices).map(([code,name])=>{
+ const selected=code===preference
+ return `<button data-id="lang-${code}" ${code==='auto'?'':`lang="${code}"`} class="${selected?'gold':''}" aria-pressed="${selected}">${name}</button>`
+ }).join('')
+ panel('languages',tr('language'),`<div class="languageGrid">${buttons}</div>`,homeBtn())
+}
+function levels(){
+ theme(0)
+ panel('levels',tr('choose'),route(best,unlocked(),leaves),homeBtn()+`<span class="tally">${icon('star')} ${total()} / 15</span><span class="tally">${leaf} ${leaves.filter(Boolean).length} / 5</span>`)
+}
+const ballName=()=>tr('ball')
+const ballIcon=()=>`<img class="beachBall" src="${beachBall}" alt="">`
+const ballLesson=()=>tr('useBall').replace('%',sparePoints)
+function help(){
+ const parts=[
+ [icon('sling'),tr('pull')],
+ [icon('target'),tr('sort')],
+ [ballIcon(),ballLesson()],
+ [leaf,tr('gold')],
+ [icon('star'),tr('stars')]]
+ panel('help',tr('help'),`<div class="lessons">${parts.map(([pic,text])=>`<div><span>${pic}</span>${text}</div>`).join('')}</div><p class="keys">← ↑ ↓ → ${tr('aim')}　·　${tr('launch')}　·　Esc ${tr('pause')}</p>`,homeBtn()+btn('guide',tr('waste'))+playBtn())
+}
+function guide(){
+ fromPause=screen==='pause'
+ panel('guidePanel',tr('guide'),binNames().map((n,i)=>`<div class="legend" style="--bin:${colors[i][1]}"><strong>${n}</strong>${trash.filter(o=>o.id===i).map(o=>`<img alt="${itemName(o)}" title="${itemName(o)}" src="${o.url}">`).join('')}</div>`).join(''),btn(fromPause?'pause':'help',tr('back'))+(fromPause?btn('resume',tr('resume'),'play','gold'):homeBtn()))
+}
+const target=()=>g.hits>=g.stage.goal?'✓ '+g.hits:g.hits+'/'+g.stage.goal
+function pause(){
+ drag=null
+ if(g.phase==='aim')g.aim=[0,0]
+ panel('pause',tr('paused'),`<div class="stageName">${g.level+1} · ${place(g.level)}</div>
+ <div class="stats"><span>${icon('target')}${target()}</span><span>${icon('trophy')}${g.points}</span></div>
+ ${g.hasBall&&!g.ballUsed?`<div class="ballLesson">${ballIcon()} ${ballLesson()}</div>`:''}
+ ${records[g.level]?`<small>${tr('best')} · ${records[g.level]}</small>`:''}
+ <div class="row">${audioButtons()}${btn('guide',tr('waste'))}</div>`,homeBtn()+btn('retry',tr('restart'),'retry','round')+btn('resume',tr('resume'),'play','gold'))
+}
+function finish(){
+ const n=rating(g),win=n>0,final=win&&g.level===4
+ const extra=spareBonus(g)
+ g.points+=extra
+ const pb=g.points>records[g.level],newLevel=win&&!best[g.level]&&!final
+ if(win){
+ best[g.level]=Math.max(n,best[g.level])
+ records[g.level]=Math.max(g.points,records[g.level])
+ if(g.collected)leaves[g.level]=1
+ save()
+ }
+ fx(win?'win':'miss')
+ const title=final?tr('clean'):win?tr('complete'):tr('again')
+ const summary=final?tr('all')+' · '+total()+' / 15 ★':win?(newLevel?tr('unlocked')+' · '+place(g.level+1):place(g.level)):tr('target')+' · '+g.stage.goal
+ const score=pb?tr('record'):tr('best')+' · '+records[g.level]
+ panel('end',title,`${win?stars(n):''}<div class="stats"><span>${icon('target')}${g.hits}/${g.items.length}</span><span>${icon('trophy')}${g.points}</span>${g.collected?leaf:''}</div>
+ <div class="summary">${extra?`<span class="savedBall">${ballIcon()} +${extra}</span>`:''}${summary}</div>${win?`<small>${score}</small>`:''}`,
+ homeBtn()+btn('retry',tr('retry'),'retry',win?'round':'gold')+(win?final?btn('levels',tr('levels'),'map','gold'):btn('next',tr('next'),'play','gold'):''))
+}
+function start(level,retry=false){
+ landscape(level);theme(level+1)
+ const stage={...stages[level],blocks:[...stages[level].blocks]}
+ const items=retry?g.items:deck(stage,trash)
+ g={stage,level,items,hasBall:stage.blocks.length>0,ball:false,ballUsed:false,index:0,hits:0,phase:'aim',time:0,t:0,aim:[0,0],points:0,streak:0,perfect:false,collected:false,loaded:0,lip:494-stage.w}
+ showScene(true);hud(true)
+}
+function hud(intro=false){
+ screen='game'
+ const item=g.items[g.index]
+ ui.innerHTML=`<div class="bar gameBar">${btn('pause',tr('pause'),'pause','round')}
+ <span class="hud" aria-label="${tr('hits')}">${icon('target')} <span id="hits">${target()}</span></span>
+ ${canSwap(g)?`<button data-id="swap" class="round swap ${g.ball?'gold':''}" aria-label="${g.ball?itemName(item):ballName()}" title="${ballLesson()}" aria-pressed="${g.ball}"><img src="${g.ball?item.url:beachBall}" alt=""></button>`:''}
+ <i class="spacer"></i><span class="points">${g.collected?leaf:''}<b>${g.points}</b></span>
+ <span class="hud shots" aria-label="${tr('left')}">${icon('sling')} ${g.items.length-g.index}</span></div>
+ ${!g.level&&!g.index&&g.phase==='aim'?guideHand:''}
+ ${intro?`<div class="intro center">${g.level+1} · ${place(g.level)}</div>`:''}
+ <div aria-live="polite" id="msg"></div>`
+ world.setAttribute('aria-label',g.ball?ballName():itemName(item))
+ if(g.phase==='result')feedback()
+ render(g)
+}
+function swap(){
+ if(screen!=='game'||drag||!canSwap(g))return
+ swapBall(g);hud()
+}
+ui.onclick=e=>{
+ const id=e.target.closest('button')?.dataset.id
+ if(!id)return
+ if(Object.hasOwn(options,id)){options[id]=!options[id];save();audioState()}
+ unlock();fx('tap')
+ if(id.startsWith('lang-')){switchLanguage(id.slice(5));home();return}
+ const actions={swap,language:languageMenu,home,levels,help,guide,pause,resume:hud,retry:()=>start(g.level,true),next:()=>start(g.level+1),play:()=>start(best[4]?0:unlocked())}
+ if(actions[id])actions[id]()
+ else if(/^l[0-4]$/.test(id)&&+id[1]<=unlocked())start(+id[1])
+}
+function feedback(){
+ const headline=g.ball?(g.cleared?tr('clear'):tr('miss')):g.correct?(g.perfect?tr('bull'):g.streak>=2?tr('streak')+' ×'+g.streak:''):g.hit>=0?binNames()[g.items[g.index].id]:g.hit===-2?tr('blocked'):tr('miss')
+ document.querySelector('#msg').innerHTML=`<div class="center feedback ${g.correct||g.ball&&g.cleared?'':g.hit>=0?'bad rejected':'bad'}">${headline}${g.correct?`<strong>${g.bonus?leaf:''}+${g.earned}</strong>`:''}</div>`
+}
+function fire(){
+ drag=null
+ if(g.aim[0]<10){g.aim=[0,0];return}
+ ui.querySelector('[data-id=swap]')?.remove()
+ g.phase='flight';g.t=-releaseDelay;g.path=trace(g.stage,...g.aim,g.time,g.lip);g.leafSound=false;fx('throw')
+}
+world.onpointerdown=e=>{
+ if(screen!=='game'||g.phase!=='aim'||drag||e.button!==0)return
+ unlock();fx('pull');drag={id:e.pointerId,x:e.clientX,y:e.clientY};world.setPointerCapture(e.pointerId)
+}
+function aim(u,v){
+ document.querySelector('.guide')?.remove();document.querySelector('.intro')?.remove()
+ g.aim=[Math.max(0,Math.min(144,u)),Math.max(0,Math.min(101,v))]
+}
+world.onpointermove=e=>{
+ if(e.pointerId!==drag?.id)return
+ aim((drag.x-e.clientX)/unit(),(e.clientY-drag.y)/unit())
+}
+world.onpointerup=e=>{if(e.pointerId===drag?.id){world.onpointermove(e);fire()}}
+world.onpointercancel=world.onlostpointercapture=()=>{if(drag){drag=null;g.aim=[0,0]}}
+addEventListener('keydown',e=>{
+ if(e.key==='Escape'){
+ if(screen==='game')pause()
+ else if(screen==='pause')hud()
+ else if(screen==='guidePanel'&&fromPause)pause()
+ else home()
+ return
+ }
+ if(screen!=='game'||g.phase!=='aim'||drag)return
+ const k=e.key
+ if(k.toLowerCase()==='b'&&!e.repeat)swap()
+ if(k===' '){e.preventDefault();unlock();fire()}
+ if(k.startsWith('Arrow')){
+ e.preventDefault()
+ const [u,v]=g.aim[0]?g.aim:[65,60]
+ const d=e.shiftKey?1:3
+ aim(u+d*((k==='ArrowLeft')-(k==='ArrowRight')),v+d*((k==='ArrowDown')-(k==='ArrowUp')))
+ }
+})
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&screen==='game')pause()})
+matchMedia('(orientation:portrait) and (pointer:coarse)').addEventListener('change',e=>{if(e.matches&&screen==='game')pause()})
+function land(){
+ const {hit,t,block}=g.path
+ g.t=t
+ impact(g.ball&&hit>=0?-3:hit,block?.[5],g.ball?-1:g.items[g.index].id,Math.hypot(g.aim[0]*6,t*700-g.aim[1]*6))
+ g.phase='result';g.delay=0;scoreShot(g)
+ if(g.correct){
+ document.querySelector('#hits').textContent=target()
+ document.querySelector('.points').innerHTML=(g.collected?leaf:'')+'<b>'+g.points+'</b>'
+ fx(g.perfect?'perfect':'hit')
+ }
+ feedback()
+}
+function tick(now){
+ requestAnimationFrame(tick)
+ const dt=Math.min(.06,(now-last)/1000);last=now
+ if(screen!=='game')return
+ g.time+=dt
+ if(g.phase==='flight'){
+ g.t+=dt
+ if(!g.ball&&!g.collected&&g.path.leafAt!==null&&!g.leafSound&&g.t>=g.path.leafAt){g.leafSound=true;fx('leaf')}
+ if(g.t>=g.path.t)land()
+ }else if(g.phase==='result'){
+ g.delay+=dt
+ if(g.delay>=recovery(g)){
+ if(!g.ball&&g.index===g.items.length-1){finish();return}
+ nextShot(g);hud();return
+ }}
+ render(g)
+}
+language()
+window.addEventListener('resize',()=>{landscape();if(screen==='pause')render(g)})
+home();requestAnimationFrame(tick)

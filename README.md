@@ -1,0 +1,44 @@
+# Happy Trash
+
+Apri [HappyTrash.html](./HappyTrash.html) in un browser moderno. Grafica, font e audio sono inclusi e funzionano offline. Su telefono gioca in orizzontale. Con WebGL 2 sono disponibili i modelli 3D. In sua assenza il gioco usa una grafica semplificata.
+
+## Comandi
+
+Trascina verso sinistra e in basso, poi rilascia. Puoi cominciare il gesto in qualsiasi punto libero dello schermo. Con la tastiera usa le frecce per mirare, Maiusc per regolare la precisione, spazio per lanciare ed Esc per la pausa. Durante la pausa puoi consultare la guida ai rifiuti.
+
+L'audio si attiva al primo gesto. Il pulsante con la sigla della lingua apre il selettore per inglese, italiano, tedesco, spagnolo, francese, russo e cinese semplificato. La modalità automatica sceglie la prima lingua disponibile fra quelle del browser, con l’inglese come ripiego. La selezione manuale rimane attiva finché non scegli di nuovo la modalità automatica. Il gioco conserva stelle, foglie, record e preferenze nella memoria locale del browser quando disponibile. Le regole di raccolta riprendono il cartello del lungolago fornito come riferimento.
+
+## Le cinque tappe
+
+| Tappa | Centri richiesti | Tiri | Sfida |
+| --- | ---: | ---: | --- |
+| Lungolago | 2 | 3 | Il bidone si allontana dopo ogni tiro |
+| Porto vecchio | 3 | 4 | Due altezze e un palo |
+| Spiaggia del surf | 4 | 6 | Tre bidoni e una tavola |
+| Prato sul lago | 5 | 7 | Quattro bidoni, vela e salvagente |
+| Baia al tramonto | 6 | 8 | Cinque bidoni, boa e aquilone in movimento |
+
+Le ambientazioni 3D riprendono il pavé della [passeggiata di Torbole](https://www.garda-see.com/it/localita/torbole-nago), la banchina e la Casa del Dazio del [porticciolo](https://www.gardatrentino.it/it/info/il-porticciolo-di-torbole-_13656), i ciottoli e il prato di [Al Cor](https://www.camping-al-cor.it/de). La quinta tappa si gioca su un pontile al tramonto. Sul lago passa anche una tavola da pump foil senza vela. Ciclista, anatre e cigno possono coprire per un attimo la visuale senza deviare i lanci.
+
+Il menu e le cinque tappe hanno sei brani originali a 112 BPM, in `music/0.mp3` fino a `music/5.mp3`. La musica cambia sul battito successivo con una breve dissolvenza.
+
+Il catalogo riprende i 24 disegni sopra i bidoni del cartello, comprese le due varianti di bottiglia in vetro e le due lattine. I sacchi domestici barrati sono esclusi.
+
+Ogni tappa presenta oggetti diversi in ordine casuale, a partire dalla nuova categoria. Rigiocando subito si ripete la stessa sequenza. Un impatto elimina un ostacolo fisso al costo di un tiro.
+
+- Dal secondo livello puoi toccare la pallina o premere B per caricarla al posto del rifiuto. Tocca di nuovo per annullare. La pallina si consuma al lancio anche se manchi il bersaglio. Può eliminare un solo ostacolo, anche l’aquilone in movimento, lascia intatti serie e tiri e non raccoglie la foglia. Se completi il livello senza usarla ricevi 150 punti extra. Le stelle dipendono solo dai tiri con i rifiuti.
+- Un bidone sbagliato risputa il rifiuto e il tiro è perso.
+- Ogni rifiuto nel bidone giusto vale 100 punti, con altri 50 per un centro preciso.
+- Dal secondo centro consecutivo il bonus serie aumenta di 25 punti per tiro, fino a 100.
+- Attraversa la foglia dorata e centra il bidone corretto nello stesso tiro per 200 punti extra, una volta per tappa. Completa il livello per conservarla sulla mappa.
+- Se raggiungi l'obiettivo ottieni tre stelle senza errori, due con un errore e una con due errori.
+
+## Prova in Wi-Fi
+
+Sul Mac usa `npm run lan` e apri su iPad l’indirizzo indicato, con entrambi i dispositivi sulla stessa rete. Il server condivide solo HappyTrash.html e legge il file aggiornato a ogni ricaricamento. Premi Ctrl+C per fermarlo.
+
+## Sviluppo
+
+Usa Node 22.12+ e npm. Esegui `npm ci` e `npm run dev`. Con `npm test` controlli la raggiungibilità di bersagli e bonus con gli ostacoli presenti, il punteggio, le sequenze di rifiuti e la costruzione dei modelli. Con `npm run build` generi sia la cartella statica dist sia il file autonomo HappyTrash.html con le licenze di Three.js, Lilita One e Nunito.
+
+La simulazione su XY mantiene Z costante. Anteprima e lancio condividono il calcolo della traiettoria a 240 passi al secondo. Three.js gestisce camera prospettica, materiali toon e scena 3D. Il gioco rispetta la preferenza di sistema per la riduzione del movimento della camera.

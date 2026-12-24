@@ -1,0 +1,138 @@
+import * as T from 'three'
+import {point,trace} from './rules'
+import {batchModel} from './batching'
+import {goldenLeaf} from './models'
+
+// One instanced plane for the entire dotted arc, trail, sparkles and impact.
+export function makeEffects(scene){
+ const geo=new T.PlaneGeometry(2,2)
+ const mat=new T.ShaderMaterial({
+  transparent:true,depthWrite:false,depthTest:false,
+  vertexShader:`
+  varying vec2 v; varying vec3 tint; varying float shape;
+  void main(){
+   v=position.xy; tint=instanceColor; shape=instanceMatrix[2][2];
+   gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);
+  }`,
+  fragmentShader:`
+  varying vec2 v; varying vec3 tint; varying float shape;
+  void main(){
+   float d=length(v);
+   vec3 col=tint;
+   float a=1.;
+   if(shape<1.5){
+    a=1.-smoothstep(.85,1.,d);
+    col=mix(col,vec3(.006,.064,.125),smoothstep(.59,.79,d));
+   }else if(shape<2.5){
+    a=(1.-smoothstep(.8,1.,d))*smoothstep(.55,.69,d);
+   }else if(shape<3.5){
+    a=1.-smoothstep(.8,1.,pow(abs(v.x),.55)+pow(abs(v.y),.55));
+   }else if(shape<4.5){
+    a=(1.-smoothstep(.81,1.,d))*.85;
+   }else{
+    a=.52*pow(max(0.,1.-d),2.);
+   }
+   gl_FragColor=vec4(col,a);
+   #include <colorspace_fragment>
+  }`
+ })
+ const batch=new T.InstancedMesh(geo,mat,128)
+ batch.frustumCulled=false;batch.renderOrder=500
+ const transform=new T.Object3D(),color=new T.Color()
+ const token=batchModel(goldenLeaf())
+ scene.add(token,batch)
+ function fx(x,y,r,col,shape=1,angle=0,stretch=1){
+  if(r<=0||batch.count>=128)return
+  transform.position.set(x,-y,0);transform.scale.set(r,r*stretch,shape);transform.rotation.z=angle
+  transform.updateMatrix()
+  batch.setMatrixAt(batch.count,transform.matrix)
+  batch.setColorAt(batch.count++,color.setHex(col))
+ }
+ function bloom(x,y,age,count,wood=false){
+  if(age<0||age>.79)return
+  for(let i=0;i<count;i++){
+   const a=2.4*i,travel=(1-Math.exp(-4*age))*(40+i*3)
+   const size=(wood?6:11)*(1-age/.79)
+   fx(x+Math.cos(a)*travel,y+Math.sin(a)*travel-200*age+303*age*age,size,wood?[0xc57335,0xffbf55][i%2]:[0xffd21d,0xfff6af,0xffffff,0x93ee40,0x18e8ff][i%5],wood||i%3===0?4:3,a+age*7,i%2?1:.53)
+  }
+ }
+ return (g,reject)=>{
+ if(!g){batch.visible=token.visible=false;return}
+ batch.visible=true
+ const {time,phase,t,stage:s,aim:[u,v]}=g
+ batch.count=0
+ const [lx,ly]=s.leaf
+ const catching=!g.ball&&phase==='flight'&&g.path.leafAt!==null&&t>=g.path.leafAt
+ token.visible=!g.collected&&!catching
+ if(token.visible){
+ token.position.set(lx,-ly+Math.sin(time*3)*3,0);token.rotation.set(.08,Math.sin(time*2)*.44,Math.cos(time*3)*.14)
+ token.scale.setScalar(1.05+Math.sin(time*4)*.06)
+ fx(lx,ly,44,0xffdd13,5)
+ fx(lx+18,ly-15,7+Math.sin(time*4)*6,0xfffeea,3)
+ fx(lx-18,ly+8,6-Math.sin(time*4)*5,0xfff6a0,3)
+ }
+ if(catching&&!g.collected)bloom(lx,ly,t-g.path.leafAt,10)
+ if(phase==='aim'&&u>=10){
+ const arc=trace(s,u,v,time,g.lip)
+ const sampleCount=Math.ceil(arc.t*(u+v+35)*.11)
+ for(let j=1;j<sampleCount;j++){
+ const dt=j*arc.t/sampleCount
+ const [a,b]=point(u,v,dt)
+ fx(a,b,6.6-2*j/sampleCount,0xffffff)
+ }
+ const ok=g.ball?!!arc.block:arc.hit>=0
+ const c=ok?0xffdd2b:0xff5523
+ fx(arc.x,arc.y,17+1.6*Math.sin(time*9),0x0d334b,2)
+ fx(arc.x,arc.y,14+1.6*Math.sin(time*9),c,2)
+ fx(arc.x,arc.y,6,c)
+ }
+ if(phase==='flight'&&t>0){
+ for(let i=1;i<=11;i++){
+ const dt=t-.043-.016*i
+ if(dt>0)fx(...point(u,v,dt),8.7-i*.7,i%2?0xffffed:0xffe491,4)
+ }}
+ if(phase==='result'){
+ const {x,y}=g.path
+ if(g.correct){
+ bloom(x,y,g.delay,26)
+ const age=g.delay-.09
+ if(age>=0&&age<.39){
+ const k=age/.39
+ for(let j=0;j<5;j++){
+ const a=-1.24+j*.62,dist=39+g.stage.w*(.28+.32*k)
+ fx(x+Math.sin(a)*dist,y-Math.cos(a)*dist,8*(1-k),0xfff8bf,4,-a,2.1)
+ }
+ }
+ }
+ else if(reject){
+ const {age,x:bx,rim}=reject
+ // A fan of blue droplets and a quick white puff from the rim.
+ if(age>=0&&age<.5){
+ const k=age/.5
+ for(let j=0;j<9;j++){
+ const a=-1.34+.296*j,dist=(74+26*(j%3))*(1-(1-k)**3)
+ const dx=Math.sin(a)*dist,dy=-Math.cos(a)*dist+58*k*k
+ fx(bx+dx,rim+dy,7*(1-k),j%2?0x65eaff:0xffffff,1,a,1.95-k)
+ }
+ for(let j=-2;j<=2;j++){
+ fx(bx+j*(11+22*k),rim-37*k+3*Math.abs(j),17*(1-k)**3,0xffffff,4)
+ }
+ }
+ }else if(g.cleared){
+ const kind=g.path.block[5]
+ const colors=kind==='kite'||kind==='buoy'||kind==='ring'?[0xff5634,0xffcb22,0xfff6d5]:kind==='sail'||kind==='board'?[0x32d4fa,0xffffff,0x087fff]:[0xbe5329,0xffc674,0xffdf8b]
+ const k=g.delay/.67
+ if(k<1)for(let i=0;i<24;i++){
+ const a=i*2.4,r=(1-Math.exp(-4*k))*(37+i*3)
+ fx(x+r*Math.cos(a),y+r*Math.sin(a)-k*94+160*k*k,7*(1-k),colors[i%3],i%4?4:3,a+k*8,.3+.5*(i%2))
+ }
+ }
+ else for(let j=0;j<7;j++){
+ const a=j*6.28/7,k=g.delay*3
+ fx(x+Math.cos(a)*(26+32*k),y+Math.sin(a)*(26+32*k),12*(1-k),0xfff2ae,3,a)
+ }
+ }
+ batch.instanceMatrix.needsUpdate=true
+ if(batch.instanceColor)batch.instanceColor.needsUpdate=true
+ }
+}
