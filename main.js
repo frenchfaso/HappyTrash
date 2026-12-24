@@ -30,10 +30,31 @@ function audioState(){for(const k of ['music','sound']){
  const b=ui.querySelector('[data-id='+k+']')
  if(b){b.classList.toggle('off',!options[k]);b.setAttribute('aria-pressed',options[k])}
 }}
+const logo=`<div class="logo center" aria-label="Happy Trash"><div data-t="HAPPY">HAPPY</div><div data-t="TRASH">TRASH</div><i class="spark"></i><i class="spark small"></i><i class="sprout"></i></div>`
+const portrait=matchMedia('(orientation:portrait)')
+const root=document.documentElement
+const fullscreen=document.fullscreenEnabled?root.requestFullscreen:
+ document.webkitFullscreenEnabled?root.webkitRequestFullscreen:null
+function opening(){
+ screen='opening'
+ landscape(0)
+ showScene(false)
+ const label=[tr('enter'),options.music?tr('music'):null,options.sound?tr('sound'):null,fullscreen?tr('full'):null].filter(Boolean).join(' · ')
+ ui.innerHTML=`<section class="opening">${logo}<div class="center">
+ <button class="gold" data-id="enter" aria-label="${label}" title="${label}">${icon('play')}</button>
+ </div></section>`
+}
+function enter(){
+ // Use the same user gesture as unlock(), before any asynchronous work.
+ if(fullscreen&&!document.fullscreenElement&&!document.webkitFullscreenElement){
+  try{fullscreen.call(root)?.catch(()=>{})}catch{}
+ }
+ home()
+}
 function home(){
  landscape(0);theme(0);world.removeAttribute('aria-label');screen='home';showScene(false);fromPause=false
  ui.innerHTML=`<div class="bar"><span class="place">${icon('pin')} Nago-Torbole</span><i class="spacer"></i><button data-id="language" aria-label="${tr('language')}" title="${tr('language')}">${lang.toUpperCase()}</button>${audioButtons()}</div>
- <div class="logo center" aria-label="Happy Trash"><div data-t="HAPPY">HAPPY</div><div data-t="TRASH">TRASH</div><i class="spark"></i><i class="spark small"></i><i class="sprout"></i></div>
+ ${logo}
  <div class="bins center">${[0,1,2,3,4].map(i=>`<img alt="" style="rotate:${(i-2)*5}deg;animation-delay:-${i*.6}s" src="${bin(i)}">`).join('')}</div>
  <div class="actions center">${playBtn()}<div class="row">${btn('levels',tr('levels'),'map')}<button data-id="help" class="round" aria-label="${tr('help')}">?</button></div></div>`
  audioState()
@@ -135,7 +156,7 @@ ui.onclick=e=>{
  if(Object.hasOwn(options,id)){options[id]=!options[id];save();audioState()}
  unlock();fx('tap')
  if(id.startsWith('lang-')){switchLanguage(id.slice(5));home();return}
- const actions={swap,language:languageMenu,home,levels,help,guide,pause,resume:hud,retry:()=>start(g.level,true),next:()=>start(g.level+1),play:()=>start(best[4]?0:unlocked())}
+ const actions={enter,swap,language:languageMenu,home,levels,help,guide,pause,resume:hud,retry:()=>start(g.level,true),next:()=>start(g.level+1),play:()=>start(best[4]?0:unlocked())}
  if(actions[id])actions[id]()
  else if(/^l[0-4]$/.test(id)&&+id[1]<=unlocked())start(+id[1])
 }
@@ -168,6 +189,11 @@ world.onpointermove=e=>{
 world.onpointerup=e=>{if(e.pointerId===drag?.id){world.onpointermove(e);fire()}}
 world.onpointercancel=world.onlostpointercapture=e=>{if(e.pointerId===drag?.id){drag=null;g.aim=[0,0]}}
 addEventListener('keydown',e=>{
+ if(portrait.matches)return
+ if(screen==='opening'){
+  if((e.key==='Enter'||e.key===' ')&&!e.repeat){e.preventDefault();ui.querySelector('button').click()}
+  return
+ }
  if(e.key==='Escape'){
  if(screen==='game')pause()
  else if(screen==='pause')hud()
@@ -187,7 +213,7 @@ addEventListener('keydown',e=>{
  }
 })
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&screen==='game')pause()})
-matchMedia('(orientation:portrait) and (pointer:coarse)').addEventListener('change',e=>{if(e.matches&&screen==='game')pause()})
+portrait.addEventListener('change',e=>{if(e.matches&&screen==='game')pause()})
 function land(){
  const {hit,t,block}=g.path
  impact(g.ball&&hit>=0?-3:hit,block?.[5],g.ball?-1:g.items[g.index].id,impactSpeed(g.aim[0],g.aim[1],t))
@@ -201,17 +227,23 @@ function land(){
 const events={land,finish,leaf:()=>fx('leaf'),ready:()=>hud(false,false)}
 function tick(now){
  requestAnimationFrame(tick)
- if(!document.hidden&&(screen==='home'||(screen==='game'&&g.phase==='aim'&&!drag)))sampleFrame(now-last)
+ if(document.hidden||portrait.matches){last=now;return}
+ if(screen==='opening'||screen==='home'||(screen==='game'&&g.phase==='aim'&&!drag))sampleFrame(now-last)
  const dt=Math.max(0,Math.min(.1,(now-last)/1000))
  last=now
- if(document.hidden)return
  if(screen!=='game'){
-   menu3D(now/1000)
+   menu3D(now/1000,screen==='opening')
    return
  }
  advance(g,dt,events)
  if(screen==='game')render(g)
 }
+document.querySelector('.turn').innerHTML=`${logo}
+ <div class="device center" aria-hidden="true">
+ <div class="phone"></div><img src="${bin(2)}" alt="">
+ <svg viewBox="0 0 200 200"><path d="M118 15Q175 23 182 74L194 69L178 100L150 77L164 76Q158 38 118 29Z" stroke="#102e50" stroke-width="5" stroke-linejoin="round" fill="#ffce19"/></svg>
+ </div><strong class="center"></strong>
+ <div class="parade center" aria-hidden="true">${[0,1,2,3,4].map(i=>`<img alt="" style="rotate:${(i-2)*5}deg" src="${bin(i)}">`).join('')}</div>`
 language()
 window.addEventListener('resize',()=>{landscape();if(screen==='pause')render(g)})
-home();requestAnimationFrame(tick)
+opening();requestAnimationFrame(tick)

@@ -131,12 +131,14 @@ function bin(i,x,y,r,open=true,face=0){
  o.userData.lid.rotation.x=open?-.99:0
  return o
 }
-export function menu3D(t){
+export function menu3D(t,opening=false){
  if(!menuMode||!gl)return
  begin(500,height/2,1);environment(0);effects(null)
  for(let i=0;i<5;i++){
  const j=i-2,r=(i===2?1.06:.93)*Math.min(width/845,1.42,height/600)
- const x=500+j*110*r,y=height*.701-56*r
+ if(opening&&j===0)continue
+ const spacing=opening?Math.sign(j)*(height*.174+(Math.abs(j)-.5)*110*r):j*110*r
+ const x=500+spacing,y=height*.701-56*r
  const cycle=(t+8-i*.29)%8
  const hop=reduced.matches?0:Math.sin(Math.PI*clamp((cycle-.18)/.42))
  const spring=reduced.matches?0:.012*Math.sin(t*2.9+i*.83)+.077*Math.sin(Math.PI*clamp(cycle/.2))-.055*hop+.059*Math.sin(Math.PI*clamp((cycle-.6)/.17))

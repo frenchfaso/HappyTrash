@@ -16,7 +16,7 @@ try{
 export let lang=preference==='auto'?browserLanguage():preference
 export function language(){
  document.documentElement.lang=lang==='zh'?'zh-Hans':lang
- document.querySelector('.turn').innerHTML='↻<br>'+tr('rotate')
+ document.querySelector('.turn strong').textContent=tr('rotate')
 }
 export function switchLanguage(code){
  preference=codes.includes(code)?code:'auto'
@@ -32,7 +32,9 @@ export function switchLanguage(code){
 export const messages={
  language:['Language','Lingua','Sprache','Idioma','Langue','Язык','语言'],
  auto:['Automatic','Automatica','Automatisch','Automático','Automatique','Автоматически','跟随浏览器'],
- rotate:['Rotate your device','Ruota il dispositivo','Gerät drehen','Gira el dispositivo','Tournez votre appareil','Поверните устройство','请横屏游玩'],
+ rotate:['Turn your device sideways','Ruota il dispositivo in orizzontale','Dreh dein Gerät ins Querformat','Gira el dispositivo en horizontal','Tournez votre appareil à l’horizontale','Поверните устройство горизонтально','请将设备转至横屏'],
+ enter:['Start','Inizia','Starten','Empezar','Démarrer','Начать','开始'],
+ full:['Full screen','Schermo intero','Vollbild','Pantalla completa','Plein écran','Полный экран','全屏'],
  menu:['Menu','Menu','Menü','Menú','Menu','Меню','菜单'],
  play:['PLAY','GIOCA','SPIELEN','JUGAR','JOUER','ИГРАТЬ','开始游戏'],
  music:['Music','Musica','Musik','Música','Musique','Музыка','音乐'],

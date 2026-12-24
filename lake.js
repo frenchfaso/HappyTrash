@@ -1,6 +1,11 @@
 let view=0
 export function landscape(level){
  if(typeof level==='number')view=level
+ const webgl=document.querySelector('#field').classList.contains('webgl')
+ if(innerWidth<=innerHeight){drawLake(0,false);return}
+ drawLake(view,webgl)
+}
+function drawLake(view,webgl){
  const skies=[['#0096f8','#64dcff','#ffefbc'],['#3098fc','#78ddff','#fffbd9'],['#26bde8','#85ebff','#fffbd0'],['#497ae5','#9cd9ff','#ffe6ab'],['#8052be','#ff987e','#ffdf82']]
  const waters=[['#1b9ed7','#20d7e5','#97f5de'],['#197cc3','#18c2cd','#61edcf'],['#1489cc','#2dc6d2','#89eac6'],['#276eb5','#37bfc8','#80e5d8'],['#ce7190','#764e9d','#433c79']]
  const gap=[.5,.57,.42,.55,.49][view]
@@ -19,14 +24,14 @@ export function landscape(level){
  glow.addColorStop(.55,'#ffffdf18')
  glow.addColorStop(1,'#ffee9500')
  rect(0,0,W,620,glow)
- if(!document.querySelector("#field").classList.contains("webgl"))for(let i=0;i<24;i++){
+ if(!webgl)for(let i=0;i<24;i++){
  let a=i*Math.PI/12+view*.013;poly('#ffffff14',W/2,360,W/2+2000*Math.cos(a),360+2000*Math.sin(a),W/2+2000*Math.cos(a+.12),360+2000*Math.sin(a+.12))}
- if(view&&!(view===4&&document.querySelector('#field').classList.contains('webgl'))){
+ if(view&&!(view===4&&webgl)){
  let sx=(view===4?.87:gap)*W,sy=[0,178,153,290,458][view],radius=view===4?78:46
  for(let k=4;k>0;k--)oval(sx,sy,radius+k*20,radius+k*20,'#fff6b617')
  oval(sx,sy,radius,radius,'#fffbd1')
  }
- if(document.querySelector('#field').classList.contains('webgl')){
+ if(webgl){
  rect(0,600,W,400,skies[view][2]);return
  }
  for(let [x,y,s] of [[.06,180,1],[.24,285,.58],[.87,155,.85],[.99,300,1],[.66,341,.45]]){
