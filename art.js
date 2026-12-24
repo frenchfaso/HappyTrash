@@ -1,3 +1,4 @@
+export const recyclingArrow='M-17 -7L-10 -19Q-8 -22 -3 -22H3Q7 -22 9 -18L14 -10L19 -13L15 0L2 -3L7 -6L0 -18L-8 -3Z'
 export const colors=[['#ffac53','#bf5526','#74301c'],['#9bfc4e','#20c754','#04713b'],['#fff779','#ffce16','#f68a0b'],['#54ebff','#198cff','#174dc5'],['#e7f2f7','#92a9bd','#485b79']]
 export const names=['Umido','Vetro','Plastica e lattine','Carta e cartone','Non riciclabile']
 export const svg=(v,s)=>'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(`<svg width="512" height="${512*v.split(" ")[3]/v.split(" ")[2]}" xmlns="http://www.w3.org/2000/svg" viewBox="${v}" stroke="#103352" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">${s}</svg>`)
@@ -28,7 +29,7 @@ export function bin(i,open=false,face=0){
  ${face?`<g transform="translate(22 53) scale(1.16 .92)">${grimace(face)}</g>`:`${eyes(52,82)}${i===2&&!open?'<path d="M99 85Q109 73 117 85" fill="none" stroke-width="6"/>':eyes(108,82)}
  <g stroke="none" fill="#ff7881" opacity=".8"><ellipse cx="45" cy="99" rx="9" ry="5"/><ellipse cx="115" cy="99" rx="9" ry="5"/></g>
  ${i%2?'<path d="M68 96Q80 111 92 96" fill="none"/>':'<path d="M66 93Q80 96 94 93C91 118 69 118 66 93" fill="#381e36"/><path d="M71 103Q80 98 89 103Q80 116 71 103" fill="#ff7485" stroke="none"/>'}`}
- <g fill="${i===2?'#965005':'white'}" stroke="none" transform="translate(80 137)">${[0,120,240].map(n=>`<path transform="rotate(${n})" d="M-17 -7L-10 -19Q-8 -22 -3 -22H3Q7 -22 9 -18L14 -10L19 -13L15 0L2 -3L7 -6L0 -18L-8 -3Z"/>`).join('')}</g>`)
+ <g fill="${i===2?'#965005':'white'}" stroke="none" transform="translate(80 137)">${[0,120,240].map(n=>`<path transform="rotate(${n})" d="${recyclingArrow}"/>`).join('')}</g>`)
 }
 const items=[
  [0,'Buccia di banana','<path fill="#ffe12c" d="M47 41L41 13L51 9L58 42Q77 74 94 62Q85 91 56 60Q57 81 34 94Q44 65 43 56Q24 82 5 69Q30 64 47 41Z"/><path d="M42 14L51 10" stroke="#985323" stroke-width="8"/>'],

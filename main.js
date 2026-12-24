@@ -5,7 +5,7 @@ import {landscape} from './lake'
 import {bin,trash,colors,beachBall} from './art'
 import {advance,launch} from './simulation'
 import {maxPullX,maxPullY,impactSpeed} from './physics'
-import {render,showScene,menu3D} from './scene'
+import {render,showScene,menu3D,sampleFrame} from './scene'
 import {options,unlock,fx,theme,impact} from './audio'
 import {sparePoints,spareBonus,swapBall,canSwap,stages,deck,rating} from './rules'
 import {icon,btn,stars,route,place,guideHand} from './badges'
@@ -201,6 +201,7 @@ function land(){
 const events={land,finish,leaf:()=>fx('leaf'),ready:()=>hud(false,false)}
 function tick(now){
  requestAnimationFrame(tick)
+ if(!document.hidden&&(screen==='home'||(screen==='game'&&g.phase==='aim'&&!drag)))sampleFrame(now-last)
  const dt=Math.max(0,Math.min(.1,(now-last)/1000))
  last=now
  if(document.hidden)return

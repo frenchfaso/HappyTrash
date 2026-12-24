@@ -1,4 +1,5 @@
 import {makeInstances} from './instancing'
+import {tabletScale} from './render-scale'
 import * as T from 'three'
 import {waterfront,tilt} from './waterfront'
 import {itemModel,binModel,obstacle,fork,platform} from './models'
@@ -81,15 +82,29 @@ function use(id,make,x,y,z=0,scale=1){
  return o
 }
 let width,height,baseline,menuMode=false
+let sampleScale,lastWidth,lastRatio
 function resize(){
  if(!gl)return
  width=innerWidth/unit();height=innerHeight/unit();baseline=height*.824-494
  distance=Math.max(1240,height*1.75)
  camera.aspect=width/height;camera.fov=2*Math.atan(height/(2*distance))*180/Math.PI
  camera.updateProjectionMatrix()
- renderer.setPixelRatio(Math.min(2,devicePixelRatio));renderer.setSize(innerWidth,innerHeight,false)
+ const ratio=Math.min(2,devicePixelRatio)
+ // Safari's toolbar changes the viewport height while playing.
+ if(lastWidth!==innerWidth||lastRatio!==ratio){
+  lastWidth=innerWidth;lastRatio=ratio
+  sampleScale=tabletScale(innerWidth,innerHeight,ratio,navigator.maxTouchPoints>0)
+  renderer.setPixelRatio(ratio)
+ }
+ renderer.setSize(innerWidth,innerHeight,false)
 }
 resize();addEventListener('resize',resize)
+export function sampleFrame(ms){
+ if(sampleScale?.(ms)){
+  renderer.setPixelRatio(1.63)
+  sampleScale=null
+ }
+}
 function begin(x,y,zoom){
  for(const o of active)o.visible=false
  active.length=0

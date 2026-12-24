@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {recyclingArrow} from './art.js'
 import {expression} from './expression.js'
 import {binWall,binLid,enamel,alloy,foil,rubber} from './finish.js'
 import {glassMaterial} from './glass.js'
@@ -41,6 +42,19 @@ function decal(g,w,h,x,y,z,draw){
  const c=canvas.getContext('2d');draw(c)
  const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace
  return piece(g,new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map,transparent:true,depthWrite:false}),x,y,z,0)
+}
+// Use the menu's vector arrows instead of platform-dependent Unicode metrics.
+// Scale the two axes separately to compensate for the rectangular decal.
+function recyclingMark(ctx,y,width,height){
+ const arrow=new Path2D(recyclingArrow)
+ ctx.save()
+ ctx.translate(256,y)
+ ctx.scale(width/45,height/43)
+ for(let i=0;i<3;i++){
+  ctx.fill(arrow)
+  ctx.rotate(Math.PI*2/3)
+ }
+ ctx.restore()
 }
 export function binModel(id){
  const g=new T.Group(),c=[0xca5426,0x08b958,0xffbd04,0x1273fa,0x748e9f][id]
@@ -100,7 +114,7 @@ export function binModel(id){
  const drawLabel=ctx=>{
  ctx.fillStyle='white';ctx.textAlign='center';ctx.shadowColor='#18213266';ctx.shadowBlur=6;ctx.shadowOffsetY=6
  ctx.fillStyle=id===2?'#783f09':'#fffdf2'
- ctx.font='bold 219px Arial';ctx.fillText('♻︎',256,192)
+ recyclingMark(ctx,114,154,190)
  ctx.font='900 98px Arial'
  const lines=labels()[id]
  lines.forEach((v,j)=>ctx.fillText(v,256,314+110*j,480))
@@ -244,7 +258,7 @@ export function itemModel(i){
  box(g,0x057caa,k*13,8,4,5,5,2,.6,0)
  }
  for(let z of [-3,3])tube(g,0x26accb,[[-13,9,z],[-10,23,z],[9,23,z],[13,9,z]],2)
- decal(g,35,22,0,-7,6,c=>{c.font='bold 395px Arial';c.fillStyle='white';c.textAlign='center';c.fillText('♻︎',256,385)})
+ decal(g,35,22,0,-7,6,c=>{c.fillStyle='white';recyclingMark(c,270,252,385)})
  }else if(i===9||i===11){
  box(g,white,0,0,0,39,48,7)
  if(i===9){

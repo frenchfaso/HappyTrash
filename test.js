@@ -9,11 +9,20 @@ import {batchModel} from './batching.js'
 import {indexBatch} from './geometry.js'
 import {StbVorbis} from 'stb-vorbis'
 import {createAmbience} from './ambience.js'
+import {tabletScale} from './render-scale.js'
 import {createPlayer,sampleRate} from './midi-engine.js'
 import {BasicMIDI,SoundBankLoader} from 'spessasynth_core'
 import {BoxGeometry} from 'three'
 import {rejection,spitAt} from './rejection.js'
 
+assert.equal(tabletScale(1024,682,2,false),null)
+assert.equal(tabletScale(852,393,2,true),null)
+assert.equal(tabletScale(1024,682,1.5,true),null)
+const monitor=tabletScale(1024,682,2,true)
+for(let i=0;i<144;i++)assert.equal(monitor(i%6?16.7:48),false)
+assert.equal(monitor(1000),false)
+for(let i=0;i<83;i++)assert.equal(monitor(29),false)
+assert.equal(monitor(29),true)
 for(const stage of stages){
  for(let trial=0;trial<50;trial++){
  const batch=deck(stage,trash)
@@ -95,7 +104,8 @@ const expanded=packed.toNonIndexed()
 for(const key of ['position','normal'])assert.deepEqual(expanded.attributes[key].array,detailed.attributes[key].array)
 assert.equal(indexBatch(cube).index,null)
 globalThis.Path2D=class {}
-globalThis.document={createElement:()=>({getContext:()=>({fillText(){},fill(){},fillRect(){}})})}
+globalThis.document={createElement:()=>({getContext:()=>({fillText(text){assert.ok(!text.includes('♻'))},fill(){},fillRect(){},
+ save(){},restore(){},rotate(){},scale(){},translate(x){assert.equal(x,256)}})})}
 assert.ok(batchModel(fork()).getObjectByName('port'))
 assert.ok(goldenLeaf().children.length)
 for(let i=0;i<trash.length;i++){
