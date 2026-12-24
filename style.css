@@ -1,6 +1,6 @@
-@import '@fontsource/lilita-one/latin-400.css';
-@import '@fontsource/nunito/latin-900.css';
-@import '@fontsource/nunito/cyrillic-900.css';
+@font-face{font-family:'Lilita One';font-weight:400;font-display:swap;src:url('@fontsource/lilita-one/files/lilita-one-latin-400-normal.woff2') format('woff2')}
+@font-face{font-family:Nunito;font-weight:900;font-display:swap;src:url('@fontsource/nunito/files/nunito-latin-900-normal.woff2') format('woff2')}
+@font-face{font-family:Nunito;font-weight:900;font-display:swap;unicode-range:U+0400-052F;src:url('@fontsource/nunito/files/nunito-cyrillic-900-normal.woff2') format('woff2')}
 *{box-sizing:border-box;user-select:none;-webkit-tap-highlight-color:transparent}
 body{margin:0;overflow:hidden;background:#082740;height:100dvh;color:#fff;font:900 18px Nunito,sans-serif;--ink:#102e50;--title:'Lilita One',sans-serif;--blue:#0a689e}
 #field{container-type:size;width:100vw;height:100dvh;position:relative;overflow:hidden}

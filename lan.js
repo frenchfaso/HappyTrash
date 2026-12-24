@@ -1,20 +1,48 @@
 import {createServer} from 'node:http'
 import {networkInterfaces} from 'node:os'
 import {readFile} from 'node:fs/promises'
+import {gzipSync} from 'node:zlib'
 
 const wifi=networkInterfaces().en0?.find(ip=>ip.family==='IPv4'&&!ip.internal)
 if(!wifi)throw Error('Connetti il Mac al Wi-Fi e riprova.')
+const types={js:'text/javascript',css:'text/css',woff2:'font/woff2',ogg:'audio/ogg',sf3:'application/octet-stream'}
+const cache=new Map()
+
+// Serve the built assets only. Keep the same URL and saved progress when
+// running from a fresh checkout with just the self-contained HTML.
 const server=createServer(async(req,res)=>{
- if(!['GET','HEAD'].includes(req.method)||req.url.split('?')[0]!=='/'){
+ const path=req.url.split('?')[0]
+ const asset=/^\/assets\/[\w-]+\.(js|css|woff2|ogg|sf3)$/.exec(path)
+ if(!['GET','HEAD'].includes(req.method)||(!asset && path!=='/')){
   res.writeHead(404).end()
   return
  }
  try{
-  const game=await readFile(new URL('./HappyTrash.html',import.meta.url))
-  res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Content-Length':game.length,'Cache-Control':'no-store'})
-  res.end(game)
+  const headers={'Content-Type':asset?types[asset[1]]:'text/html; charset=utf-8',
+   'Cache-Control':asset?'public, max-age=31536000, immutable':'no-store'}
+  let data
+  if(asset){
+   data=await readFile(new URL('./dist'+path,import.meta.url))
+   if(['js','css','sf3'].includes(asset[1])){
+    headers.Vary='Accept-Encoding'
+    if(/\bgzip\b/.test(req.headers['accept-encoding']||'')){
+     if(!cache.has(path)){
+      if(cache.size>=12)cache.clear()
+      cache.set(path,gzipSync(data,{level:9}))
+     }
+     data=cache.get(path)
+     headers['Content-Encoding']='gzip'
+    }
+   }
+  }else{
+   data=await readFile(new URL('./dist/index.html',import.meta.url))
+    .catch(()=>readFile(new URL('./HappyTrash.html',import.meta.url)))
+  }
+  res.writeHead(200,{...headers,'Content-Length':data.length})
+  res.end(data)
  }catch{
-  res.writeHead(503).end('Esegui npm run build sul Mac.')
+  if(asset)res.writeHead(404).end()
+  else res.writeHead(503).end('Esegui npm run build sul Mac.')
  }
 })
 server.listen(8080,wifi.address,()=>console.log('Happy Trash  http://'+wifi.address+':8080/  (Ctrl+C per fermare)'))

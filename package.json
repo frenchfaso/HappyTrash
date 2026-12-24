@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "description": "Happy Trash • Gioco 3D sul lungolago di Torbole",
   "scripts": {
-    "test": "node test.js && node test-physics.js",
+    "test": "node test.js && node test-physics.js && node test-soundtrack.js",
     "dev": "vite",
     "lan": "node lan.js",
     "build": "vite build && node standalone.js",
@@ -17,7 +17,9 @@
   "dependencies": {
     "@fontsource/lilita-one": "^5.3.1",
     "@fontsource/nunito": "^5.3.1",
+    "fflate": "0.8.3",
     "spessasynth_core": "4.4.16",
+    "stb-vorbis": "0.0.8",
     "three": "^0.188.0"
   },
   "devDependencies": {

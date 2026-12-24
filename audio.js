@@ -1,13 +1,9 @@
 import {createAmbience} from './ambience.js'
 import {createSoundtrack} from './soundtrack.js'
+import {createLoader} from './audio-loader.js'
 
-const sounds=import.meta.glob('./ambience/*.mp3',{eager:true,query:'?inline',import:'default'})
 let ac,noise,wanted=0,ambience,soundtrack
 export const options={music:true,sound:true}
-async function decode(url){
- const bytes=url.startsWith('data:')?Uint8Array.from(atob(url.split(',')[1]),c=>c.charCodeAt(0)).buffer:await (await fetch(url)).arrayBuffer()
- return ac.decodeAudioData(bytes)
-}
 export function theme(id){
  wanted=id
  soundtrack?.(id,options.music)
@@ -27,8 +23,9 @@ export function unlock(){
  noise=ac.createBuffer(1,Math.ceil(ac.sampleRate*.2),ac.sampleRate)
  const data=noise.getChannelData(0)
  for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1
- soundtrack=createSoundtrack(ac)
- ambience=createAmbience(ac,id=>decode(sounds['./ambience/'+id+'.mp3']))
+ const load=createLoader(ac)
+ soundtrack=createSoundtrack(ac,id=>load('music',id))
+ ambience=createAmbience(ac,id=>load('lake',id))
  document.addEventListener('visibilitychange',()=>document.hidden?ac.suspend():ac.resume())
  }
  if(ac.state==='suspended')ac.resume()

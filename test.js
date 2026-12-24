@@ -7,6 +7,7 @@ import {trash} from './art.js'
 import {fork,itemModel,obstacle,platform,binModel,goldenLeaf} from './models.js'
 import {batchModel} from './batching.js'
 import {indexBatch} from './geometry.js'
+import {StbVorbis} from 'stb-vorbis'
 import {createAmbience} from './ambience.js'
 import {createPlayer,sampleRate} from './midi-engine.js'
 import {BasicMIDI,SoundBankLoader} from 'spessasynth_core'
@@ -224,9 +225,10 @@ for(let step=0;step<24;step++){
 console.log('Aquilone mobile verificato in 24 fasi del movimento.')
 
 const midiFile=name=>new Uint8Array(readFileSync(new URL('./midi/'+name,import.meta.url))).buffer
-const sf2=midiFile('Garda.sf2')
-const playMIDI=createPlayer(sf2.slice(0))
-const bank=SoundBankLoader.fromArrayBuffer(sf2)
+await StbVorbis.ready
+const sf3=midiFile('Garda.sf3')
+const playMIDI=createPlayer(sf3.slice(0))
+const bank=SoundBankLoader.fromArrayBuffer(sf3)
 const themes=Array.from({length:stages.length+1},(_,i)=>midiFile(i+'.mid'))
 for(const [i,song] of themes.entries()){
  assert.ok(themes.slice(0,i).every(other=>!Buffer.from(song).equals(Buffer.from(other))))
@@ -244,11 +246,13 @@ for(const [i,song] of themes.entries()){
   assert.ok(Math.abs(samples[0]-samples.at(-1))<.05,'Discontinuità nel loop '+i)
  }
 }
-console.log('Sei MIDI distinti riprodotti in stereo con Garda.sf2 a 112 BPM.')
+console.log('Sei MIDI distinti riprodotti in stereo con Garda.sf3 a 112 BPM.')
 
-const lakes=stages.map((_,i)=>readFileSync(new URL('./ambience/'+(i+1)+'.mp3',import.meta.url)))
+const lakes=stages.map((_,i)=>readFileSync(new URL('./ambience/'+(i+1)+'.ogg',import.meta.url)))
 for(const [i,lake] of lakes.entries()){
- assert.ok(lake.length>0)
+ const {channels,sampleRate}=StbVorbis.decode(lake)
+ assert.equal(channels.length,2)
+ for(const samples of channels)assert.equal(samples.length,19*sampleRate)
  assert.ok(lakes.slice(0,i).every(other=>!lake.equals(other)))
 }
 // Decodes may finish after a menu change or a mute. A late buffer must
