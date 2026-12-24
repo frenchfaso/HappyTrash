@@ -127,6 +127,8 @@ function swap(){
  if(screen!=='game'||drag||!canSwap(g))return
  swapBall(g);hud()
 }
+// A tap on the scenery is also a valid audio gesture on the start screen.
+world.addEventListener('click',()=>{if(screen==='home')unlock()})
 ui.onclick=e=>{
  const id=e.target.closest('button')?.dataset.id
  if(!id)return

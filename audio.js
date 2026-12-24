@@ -6,9 +6,18 @@ let ac,noise,wanted=0,ambience,soundtrack
 export const options={music:true,sound:true}
 export function theme(id){
  wanted=id
- soundtrack?.(id,options.music)
- ambience?.(id,options.sound)
+ if(!ac)return
+ // One click can unlock the context and change scene. Only render the
+ // final selection, especially on phones that take longer to synthesize.
+ if(queued)return
+ queued=true
+ queueMicrotask(()=>{
+  queued=false
+  soundtrack(wanted,options.music)
+  ambience(wanted,options.sound)
+ })
 }
+let queued=false
 function note(freq,dur,vol,at,type='triangle',end=freq){
  const o=ac.createOscillator(),gain=ac.createGain()
  o.type=type;o.frequency.setValueAtTime(freq,at);o.frequency.exponentialRampToValueAtTime(end,at+dur)
@@ -23,12 +32,14 @@ export function unlock(){
  noise=ac.createBuffer(1,Math.ceil(ac.sampleRate*.2),ac.sampleRate)
  const data=noise.getChannelData(0)
  for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1
- const load=createLoader(ac)
- soundtrack=createSoundtrack(ac,id=>load('music',id))
+ const params=new URLSearchParams(location.search)
+ const load=createLoader(ac,params.get('audio')==='compat')
+ const output=params.has('meter')?musicMeter(ac):ac.destination
+ soundtrack=createSoundtrack(ac,id=>load('music',id),output)
  ambience=createAmbience(ac,id=>load('lake',id))
  document.addEventListener('visibilitychange',()=>document.hidden?ac.suspend():ac.resume())
  }
- if(ac.state==='suspended')ac.resume()
+ if(ac.state==='suspended'||ac.state==='interrupted')ac.resume()
  theme(wanted)
 }
 export function fx(k){
@@ -81,4 +92,22 @@ export function impact(hit,type,item,speed){
  }else{
  knock(t,750,.14,.45);note(165,.16,.115,t,'sine',51);knock(t+.105,1720,.072,.16)
  }
+}
+
+// Optional on-device check after the music gain, isolated from effects.
+// Reads only the game's output. No microphone or remote logging.
+function musicMeter(context){
+ const meter=context.createAnalyser()
+ meter.connect(context.destination)
+ const samples=new Float32Array(meter.fftSize)
+ const label=document.createElement('output')
+ label.style.cssText='position:fixed;bottom:2px;left:2px;padding:4px 8px;background:#082740;color:white;font:14px monospace;pointer-events:none;z-index:100'
+ document.body.append(label)
+ setInterval(()=>{
+  meter.getFloatTimeDomainData(samples)
+  let peak=0
+  for(const sample of samples)peak=Math.max(peak,Math.abs(sample))
+  label.textContent='♫ '+(options.music?context.state+' '+(peak?(20*Math.log10(peak)).toFixed(1)+' dBFS':'—'):'OFF')
+ },200)
+ return meter
 }

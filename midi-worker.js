@@ -13,7 +13,9 @@ async function bytes(url){
   }
   const base64=url.slice(url.indexOf(',')+1)
   if(Uint8Array.fromBase64)return Uint8Array.fromBase64(base64).buffer
-  return Uint8Array.from(atob(base64),c=>c.charCodeAt(0)).buffer
+  const raw=atob(base64),data=new Uint8Array(raw.length)
+  for(let i=0;i<raw.length;i++)data[i]=raw.charCodeAt(i)
+  return data.buffer
 }
 
 // Reuse the SoundFont's Vorbis decoder for ambience on every browser.
@@ -27,6 +29,8 @@ self.onmessage=async({data:{job,id,kind}})=>{
       play??=createPlayer(await bytes(soundFont))
       decoded={channels:play(await bytes(songs['./midi/'+id+'.mid'])),sampleRate}
     }
+    // A decoder may return silence instead of throwing on a bad bank.
+    if(!decoded.channels[0].some(value=>Math.abs(value)>.001))throw Error('Silent audio buffer')
     self.postMessage({job,...decoded},decoded.channels.map(c=>c.buffer))
   }catch(error){
     self.postMessage({job,error:String(error)})

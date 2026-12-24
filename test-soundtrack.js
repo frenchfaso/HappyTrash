@@ -22,9 +22,9 @@ function parameter(){
 const sources=[],loads=[]
 const context={
  currentTime:1,
- createGain:()=>({connect(){},disconnect(){},gain:parameter()}),
+ createGain:()=>({connect(node){this.output=node},disconnect(){},gain:parameter()}),
  createBufferSource:()=>({
-  connect(node){this.gain=node.gain},disconnect(){},
+  connect(node){this.gain=node.gain;this.node=node},disconnect(){},
   start(t){this.startTime=t;sources.push(this)},stop(t){this.stopTime=t}
  })
 }
@@ -46,6 +46,7 @@ function checkPower(start,end){
 theme(0,true)
 await finish()
 const epoch=sources[0].startTime
+assert.equal(sources[0].node.output.gain.value,.43)
 context.currentTime=epoch+.1
 theme(1,true)
 await finish()
@@ -77,5 +78,7 @@ context.currentTime+=1
 theme(4,true)
 await finish()
 assert.equal(sources.at(-1).buffer,4)
+assert.notEqual(sources.at(-1).node.output,sources[0].node.output)
+assert.equal(sources.at(-1).node.output.gain.value,.43)
 near(sources.at(-1).startTime,context.currentTime+.02)
 console.log('Crossfade a potenza costante, cambi consecutivi, mute e riattivazione verificati.')

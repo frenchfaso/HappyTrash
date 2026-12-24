@@ -12,12 +12,20 @@ const cache=new Map()
 // running from a fresh checkout with just the self-contained HTML.
 const server=createServer(async(req,res)=>{
  const path=req.url.split('?')[0]
+ const clip=/^\/compat\/(music|lake)\/([0-5])\.mp3$/.exec(path)
  const asset=/^\/assets\/[\w-]+\.(js|css|woff2|ogg|sf3)$/.exec(path)
- if(!['GET','HEAD'].includes(req.method)||(!asset && path!=='/')){
+ if(!['GET','HEAD'].includes(req.method)||(!asset && !clip && path!=='/')){
   res.writeHead(404).end()
   return
  }
  try{
+  if(clip){
+   const dir=clip[1]==='music'?'tools/.runs/lan-audio':'ambience'
+   const data=await readFile(new URL('./'+dir+'/'+clip[2]+'.mp3',import.meta.url))
+   res.writeHead(200,{'Content-Type':'audio/mpeg','Content-Length':data.length,'Cache-Control':'private, max-age=3600'})
+   res.end(data)
+   return
+  }
   const headers={'Content-Type':asset?types[asset[1]]:'text/html; charset=utf-8',
    'Cache-Control':asset?'public, max-age=31536000, immutable':'no-store'}
   let data
@@ -41,7 +49,7 @@ const server=createServer(async(req,res)=>{
   res.writeHead(200,{...headers,'Content-Length':data.length})
   res.end(data)
  }catch{
-  if(asset)res.writeHead(404).end()
+  if(asset||clip)res.writeHead(404).end()
   else res.writeHead(503).end('Esegui npm run build sul Mac.')
  }
 })

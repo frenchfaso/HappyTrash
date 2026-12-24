@@ -21,10 +21,8 @@ function fade(voice,start,from,to){
   }
 }
 
-export function createSoundtrack(context,load){
-  const bus=context.createGain()
-  bus.gain.value=0
-  bus.connect(context.destination)
+export function createSoundtrack(context,load,output=context.destination){
+  let bus
   const voices=new Set()
   let active,pending,wanted,enabled,epoch
   // Coalesce rapid screen changes. Only one track is ever in flight.
@@ -73,11 +71,18 @@ export function createSoundtrack(context,load){
   return (id,on)=>{
     if(enabled!==on){
       const now=context.currentTime
-      bus.gain.setTargetAtTime(on?.43:0,now,.018)
-      if(!on){
+      if(on){
+        // The track already fades in. Don't ramp a silent, disconnected
+        // graph while the worker is still preparing its first buffer.
+        bus=context.createGain()
+        bus.gain.value=.43
+        bus.connect(output)
+      }else if(bus){
+        bus.gain.setTargetAtTime(0,now,.018)
         for(const voice of voices)voice.source.stop(now+.12)
         voices.clear()
         active=undefined
+        bus=undefined
       }
       enabled=on
     }

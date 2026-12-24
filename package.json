@@ -5,7 +5,7 @@
   "scripts": {
     "test": "node test.js && node test-physics.js && node test-soundtrack.js",
     "dev": "vite",
-    "lan": "node lan.js",
+    "lan": "node tools/lan-audio.js && node lan.js",
     "build": "vite build && node standalone.js",
     "bench": "node benchmark.js",
     "bench:render": "node tools/render-bench.mjs"

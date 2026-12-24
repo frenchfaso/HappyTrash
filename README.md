@@ -41,6 +41,10 @@ Ogni tappa presenta oggetti diversi in ordine casuale, a partire dalla nuova cat
 
 Sul Mac usa `npm run lan` e apri su iPad l’indirizzo indicato, con entrambi i dispositivi sulla stessa rete. Dopo `npm run build` il server usa la versione web in `dist/`. Il browser scarica il motore audio al primo utilizzo e l’ambiente di ciascun livello solo quando serve. Se manca la build web, il server usa il file autonomo HappyTrash.html. Premi Ctrl+C per fermarlo.
 
+Con FFmpeg installato, `npm run lan` prepara anche sei MP3 di riserva dai MIDI e dallo stesso SoundFont. Restano nella cache locale `tools/.runs/lan-audio/`. Se il sintetizzatore restituisce silenzio, segnala un errore o impiega più di cinque secondi, il browser richiede la traccia di riserva al Mac. Il file offline e la cartella statica `dist/` non includono questi MP3.
+
+Per provare direttamente la riproduzione di riserva, aggiungi `?audio=compat` all'indirizzo Wi-Fi. Con `?meter` puoi vedere il picco del solo canale musicale dopo il primo tocco. Per provare entrambi usa `?audio=compat&meter`. Il misuratore usa il segnale del gioco e non accede al microfono.
+
 ## Sviluppo
 
 Usa Node 22.12+ e npm. Esegui `npm ci` e `npm run dev`. Con `npm test` controlli la raggiungibilità di bersagli e bonus con gli ostacoli presenti, il punteggio, le sequenze di rifiuti, la costruzione dei modelli e la riproduzione dei sei MIDI, dei cinque ambienti e delle dissolvenze. Con `npm run build` generi sia la cartella statica dist sia il file autonomo HappyTrash.html con le licenze delle librerie, dei font e del banco sonoro.
