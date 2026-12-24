@@ -38,6 +38,22 @@ const portrait=matchMedia('(orientation:portrait)')
 const root=document.documentElement
 const fullscreen=document.fullscreenEnabled?root.requestFullscreen:
  document.webkitFullscreenEnabled?root.webkitRequestFullscreen:null
+const exitFullscreen=document.exitFullscreen||document.webkitExitFullscreen
+const isFullscreen=()=>!!(document.fullscreenElement||document.webkitFullscreenElement)
+function toggleFullscreen(){
+ const exit=isFullscreen()
+ try{(exit?exitFullscreen:fullscreen)?.call(exit?document:root)?.catch(()=>{})}catch{}
+}
+function syncFullscreen(){
+ const button=ui.querySelector('[data-id="fullscreen"]')
+ if(!button)return
+ const action=isFullscreen()?'exitFull':'full'
+ button.innerHTML=icon(action)
+ button.title=tr(action)
+ button.setAttribute('aria-label',button.title)
+}
+document.addEventListener('fullscreenchange',syncFullscreen)
+document.addEventListener('webkitfullscreenchange',syncFullscreen)
 function opening(){
  screen='opening'
  landscape(0)
@@ -49,9 +65,7 @@ function opening(){
 }
 function enter(){
  // Use the same user gesture as unlock(), before any asynchronous work.
- if(fullscreen&&!document.fullscreenElement&&!document.webkitFullscreenElement){
-  try{fullscreen.call(root)?.catch(()=>{})}catch{}
- }
+ if(fullscreen&&!isFullscreen())toggleFullscreen()
  home()
 }
 function home(){
@@ -166,10 +180,12 @@ function hud(intro=false,draw=true){
  ${canSwap(g)?`<button data-id="swap" class="round swap ${g.ball?'gold':''}" aria-label="${g.ball?itemName(item):ballName()}" title="${ballLesson()}" aria-pressed="${g.ball}"><img src="${g.ball?item.url:beachBall}" alt=""></button>`:''}
  ${g.phase==='aim'&&!canReachGoal(g)?btn('retry',tr('retry'),'retry','round'):''}
  <i class="spacer"></i><span class="points">${g.collected?leaf:''}<b>${g.points}</b></span>
- <span class="hud shots" aria-label="${tr('left')}">${icon('sling')} ${g.items.length-g.index}</span></div>
+ <span class="hud shots" aria-label="${tr('left')}">${icon('sling')} ${g.items.length-g.index}</span>
+ ${fullscreen&&exitFullscreen?'<button class="round" data-id="fullscreen"></button>':''}</div>
  ${!g.level&&!g.index&&g.phase==='aim'?guideHand:''}
  ${intro?`<div class="intro center">${levelTitle(g.level)}</div>`:''}
  <div aria-live="polite" id="msg"></div>`
+ syncFullscreen()
  world.setAttribute('aria-label',g.ball?ballName():itemName(item))
  if(g.phase==='result')feedback()
  if(draw)render(g)
@@ -186,7 +202,7 @@ ui.onclick=e=>{
  if(Object.hasOwn(options,id)){options[id]=!options[id];save();audioState()}
  unlock();fx('tap')
  if(id.startsWith('lang-')){switchLanguage(id.slice(5));home();return}
- const actions={enter,swap,language:languageMenu,home,levels,help,guide,pause,resume:hud,retry:()=>start(g.level,true),next:()=>start(g.nextLevel),play:()=>start(Math.max(0,nextOpen()))}
+ const actions={enter,fullscreen:toggleFullscreen,swap,language:languageMenu,home,levels,help,guide,pause,resume:hud,retry:()=>start(g.level,true),next:()=>start(g.nextLevel),play:()=>start(Math.max(0,nextOpen()))}
  if(actions[id])actions[id]()
  else if(/^c\d+$/.test(id)&&canPlay(+id.slice(1)*perScene))chapter(+id.slice(1))
  else if(/^l\d+$/.test(id)&&canPlay(+id.slice(1)))start(+id.slice(1))

@@ -34,6 +34,7 @@ export const messages={
  auto:['Automatic','Automatica','Automatisch','Automático','Automatique','Автоматически','跟随浏览器'],
  rotate:['Turn your device sideways','Ruota il dispositivo in orizzontale','Dreh dein Gerät ins Querformat','Gira el dispositivo en horizontal','Tournez votre appareil à l’horizontale','Поверните устройство горизонтально','请将设备转至横屏'],
  enter:['Start','Inizia','Starten','Empezar','Démarrer','Начать','开始'],
+ exitFull:['Exit full screen','Esci da schermo intero','Vollbild verlassen','Salir de pantalla completa','Quitter le plein écran','Выйти из полноэкранного режима','退出全屏'],
  full:['Full screen','Schermo intero','Vollbild','Pantalla completa','Plein écran','Полный экран','全屏'],
  menu:['Menu','Menu','Menü','Menú','Menu','Меню','菜单'],
  play:['PLAY','GIOCA','SPIELEN','JUGAR','JOUER','ИГРАТЬ','开始游戏'],
