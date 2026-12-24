@@ -8,6 +8,8 @@ import {fork,itemModel,obstacle,platform,binModel,goldenLeaf} from './models.js'
 import {batchModel} from './batching.js'
 import {indexBatch} from './geometry.js'
 import {createAmbience} from './ambience.js'
+import {createPlayer,sampleRate} from './midi-engine.js'
+import {BasicMIDI,SoundBankLoader} from 'spessasynth_core'
 import {BoxGeometry} from 'three'
 import {rejection,spitAt} from './rejection.js'
 
@@ -221,12 +223,28 @@ for(let step=0;step<24;step++){
 }
 console.log('Aquilone mobile verificato in 24 fasi del movimento.')
 
-const themes=[0,...stages.map((_,i)=>i+1)].map(i=>readFileSync(new URL('./music/'+i+'.mp3',import.meta.url)))
+const midiFile=name=>new Uint8Array(readFileSync(new URL('./midi/'+name,import.meta.url))).buffer
+const sf2=midiFile('Garda.sf2')
+const playMIDI=createPlayer(sf2.slice(0))
+const bank=SoundBankLoader.fromArrayBuffer(sf2)
+const themes=Array.from({length:stages.length+1},(_,i)=>midiFile(i+'.mid'))
 for(const [i,song] of themes.entries()){
- assert.ok(song.length>0)
- assert.ok(themes.slice(0,i).every(other=>!song.equals(other)))
+ assert.ok(themes.slice(0,i).every(other=>!Buffer.from(song).equals(Buffer.from(other))))
+ const midi=BasicMIDI.fromArrayBuffer(song.slice(0))
+ assert.ok(Math.abs(midi.tempoChanges[0].tempo-112)<.001)
+ const programs=[...midi.getUsedProgramsAndKeys(bank).keys()]
+ assert.ok(programs.some(p=>p.program===114),'Steelpan assente nel tema '+i)
+ const channels=playMIDI(song)
+ assert.equal(channels.length,2)
+ for(const samples of channels){
+  assert.equal(samples.length,Math.round(64*60/112*sampleRate))
+  let peak=0
+  for(const sample of samples)peak=Math.max(peak,Math.abs(sample))
+  assert.ok(peak>.01&&peak<1,'Livello audio fuori intervallo nel tema '+i)
+  assert.ok(Math.abs(samples[0]-samples.at(-1))<.05,'Discontinuità nel loop '+i)
+ }
 }
-console.log('Sei tracce distinte per menu e livelli.')
+console.log('Sei MIDI distinti riprodotti in stereo con Garda.sf2 a 112 BPM.')
 
 const lakes=stages.map((_,i)=>readFileSync(new URL('./ambience/'+(i+1)+'.mp3',import.meta.url)))
 for(const [i,lake] of lakes.entries()){

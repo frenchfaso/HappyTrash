@@ -20,7 +20,9 @@ L'audio si attiva al primo gesto. Il pulsante con la sigla della lingua apre il 
 
 Le ambientazioni 3D riprendono il pavé della [passeggiata di Torbole](https://www.garda-see.com/it/localita/torbole-nago), la banchina e la Casa del Dazio del [porticciolo](https://www.gardatrentino.it/it/info/il-porticciolo-di-torbole-_13656), i ciottoli e il prato di [Al Cor](https://www.camping-al-cor.it/de). La quinta tappa si gioca su un pontile al tramonto. Sul lago passa anche una tavola da pump foil senza vela. Ciclista, anatre e cigno possono coprire per un attimo la visuale senza deviare i lanci.
 
-La colonna sonora estiva comprende sei brani strumentali originali, dal surf pop del menu al surf rock della spiaggia e alla chitarra più morbida del tramonto. I brani in `music/0.mp3` fino a `music/5.mp3` durano 16 battute a 112 BPM. La musica cambia sul battito successivo con una breve dissolvenza.
+La colonna sonora comprende sei temi originali di ispirazione caraibica, con steelpan, basso e accordi in levare. Il menu usa `midi/0.mid` e i cinque livelli usano i file da `midi/1.mid` a `midi/5.mid`. Ogni tema dura 16 battute a 112 BPM. Al cambio di scena la nuova traccia entra sul battito con una breve dissolvenza. I vecchi MP3 in `music/` restano in archivio e sono esclusi dalla build.
+
+Le registrazioni di Sound sono state trascritte in MIDI con Basic Pitch e analisi degli attacchi. [SpessaSynth Core](https://github.com/spessasus/spessasynth_core) esegue ciascun MIDI in un Web Worker al cambio di scena. Web Audio ripete il risultato in stereo. Il banco locale `midi/Garda.sf2` contiene una selezione di strumenti di [GeneralUser GS 2.0.3](https://github.com/mrbumpy409/GeneralUser-GS) di S. Christian Collins. Nella [licenza](./midi/LICENSE.txt) l’autore segnala che l’origine di alcuni campioni non è interamente documentata.
 
 Ogni livello ha un ambiente sonoro distinto di 19 secondi in `ambience/`. Le onde del lungolago, gli ormeggi del porto, gli spruzzi sulla spiaggia, il vento sul prato e l’acqua sotto il pontile seguono il comando degli effetti sonori. Disattiva solo la musica per giocare con i suoni del lago. Gli ambienti e le musiche sono stati generati con Sound e adattati per la riproduzione continua.
 
@@ -41,7 +43,7 @@ Sul Mac usa `npm run lan` e apri su iPad l’indirizzo indicato, con entrambi i 
 
 ## Sviluppo
 
-Usa Node 22.12+ e npm. Esegui `npm ci` e `npm run dev`. Con `npm test` controlli la raggiungibilità di bersagli e bonus con gli ostacoli presenti, il punteggio, le sequenze di rifiuti e la costruzione dei modelli. Con `npm run build` generi sia la cartella statica dist sia il file autonomo HappyTrash.html con le licenze di Three.js, Lilita One e Nunito.
+Usa Node 22.12+ e npm. Esegui `npm ci` e `npm run dev`. Con `npm test` controlli la raggiungibilità di bersagli e bonus con gli ostacoli presenti, il punteggio, le sequenze di rifiuti, la costruzione dei modelli e la riproduzione dei sei MIDI. Con `npm run build` generi sia la cartella statica dist sia il file autonomo HappyTrash.html con le licenze delle librerie, dei font e del banco sonoro.
 
 La simulazione su XY mantiene Z costante. Anteprima e lancio condividono la stessa parabola. Il gioco calcola direttamente l’istante di contatto con il terreno e i bidoni. Per foglie e ostacoli campiona solo il tratto vicino all’oggetto a 240 passi al secondo, poi affina il primo contatto per bisezione. I rimbalzi successivi sono visivi e non assegnano altri punti. Three.js gestisce camera prospettica, materiali toon e scena 3D. Il gioco rispetta la preferenza di sistema per la riduzione del movimento della camera.
 

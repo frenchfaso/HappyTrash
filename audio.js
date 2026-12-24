@@ -1,11 +1,8 @@
 import {createAmbience} from './ambience.js'
+import {createSoundtrack} from './soundtrack.js'
 
-// Six 16-bar surf themes and five independent recordings of the lake.
-// Both banks ship in the offline HTML, but decode only on demand.
-const songs=import.meta.glob('./music/*.mp3',{eager:true,query:'?inline',import:'default'})
 const sounds=import.meta.glob('./ambience/*.mp3',{eager:true,query:'?inline',import:'default'})
-const beat=60/112,loop=64*beat
-let ac,bus,noise,wanted=0,active,opening,epoch=0,ambience
+let ac,noise,wanted=0,ambience,soundtrack
 export const options={music:true,sound:true}
 async function decode(url){
  const bytes=url.startsWith('data:')?Uint8Array.from(atob(url.split(',')[1]),c=>c.charCodeAt(0)).buffer:await (await fetch(url)).arrayBuffer()
@@ -13,35 +10,8 @@ async function decode(url){
 }
 export function theme(id){
  wanted=id
- if(ac&&options.music)playTheme()
- ambience?.(wanted,options.sound)
-}
-async function playTheme(){
- const id=wanted
- if(active?.id===id||opening===id||!options.music)return
- opening=id
- try{
- const buffer=await decode(songs['./music/'+id+'.mp3'])
- if(id!==wanted||!options.music||active?.id===id)return
- const source=ac.createBufferSource(),gain=ac.createGain()
- source.buffer=buffer
- source.loop=true;source.loopEnd=Math.min(buffer.duration,loop)
- source.connect(gain);gain.connect(bus)
- const now=ac.currentTime+.012
- const start=active?epoch+Math.ceil((now-epoch)/beat)*beat:now
- if(active){
- const old=active
- if(old.gain.gain.cancelAndHoldAtTime)old.gain.gain.cancelAndHoldAtTime(start)
- else old.gain.gain.setValueAtTime(1,start)
- old.gain.gain.linearRampToValueAtTime(0,start+beat*.55)
- old.source.stop(start+beat*.6)
- }
- gain.gain.setValueAtTime(0,start)
- gain.gain.linearRampToValueAtTime(1,start+(active?beat*.48:.04))
- source.start(start)
- epoch=start;active={source,gain,id}
- }catch(e){console.warn('Music unavailable',id,e)}
- finally{if(opening===id)opening=null}
+ soundtrack?.(id,options.music)
+ ambience?.(id,options.sound)
 }
 function note(freq,dur,vol,at,type='triangle',end=freq){
  const o=ac.createOscillator(),gain=ac.createGain()
@@ -57,14 +27,12 @@ export function unlock(){
  noise=ac.createBuffer(1,Math.ceil(ac.sampleRate*.2),ac.sampleRate)
  const data=noise.getChannelData(0)
  for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1
- bus=ac.createGain();bus.connect(ac.destination)
+ soundtrack=createSoundtrack(ac)
  ambience=createAmbience(ac,id=>decode(sounds['./ambience/'+id+'.mp3']))
  document.addEventListener('visibilitychange',()=>document.hidden?ac.suspend():ac.resume())
  }
- bus.gain.setTargetAtTime(options.music?.43:0,ac.currentTime,.018)
  if(ac.state==='suspended')ac.resume()
- if(options.music)playTheme()
- ambience(wanted,options.sound)
+ theme(wanted)
 }
 export function fx(k){
  if(!ac||!options.sound)return
