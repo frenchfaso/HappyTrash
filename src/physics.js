@@ -4,7 +4,7 @@ export const gravity = 700, power = 6, releaseDelay = .12
 export const minPull = 10, maxPullX = 144, maxPullY = 112
 export const miss = -1, obstacle = -2, wall = -3
 const floorContact = groundY - 28, outX = 1020
-const step = 1 / 240, padding = 13, leafRadius = 33
+const step = 1 / 240, padding = 13, gelatoRadius = 33
 
 const height = (vy,t) => slingY + t * (gravity * .5 * t - vy)
 export const top = (b,time) => b[1] + (b[4] ? b[4] * Math.sin(time * 2.7) : 0)
@@ -59,25 +59,25 @@ function touches(b,x,y,time){
   }
 }
 
-// Only curved or moving silhouettes and the leaf need local sampling.
+// Only curved or moving silhouettes and the gelato need local sampling.
 // Clip to the X interval, reject arcs outside the vertical envelope,
 // then refine the first contact to within 1/240/128 second.
 function firstContact(b,stage,vx,vy,start,limit){
-  const left = b ? b[0]-padding : stage.leaf[0]-leafRadius
-  const right = b ? b[0]+b[2]+padding : stage.leaf[0]+leafRadius
+  const left = b ? b[0]-padding : stage.gelato[0]-gelatoRadius
+  const right = b ? b[0]+b[2]+padding : stage.gelato[0]+gelatoRadius
   let lo = Math.max(0,(left-slingX)/vx)
   const hi = Math.min(limit,(right-slingX)/vx)
   if(lo > hi) return Infinity
-  const low = b ? b[1]-b[4]-padding : stage.leaf[1]-leafRadius
-  const high = b ? b[1]+b[3]+b[4]+padding : stage.leaf[1]+leafRadius
+  const low = b ? b[1]-b[4]-padding : stage.gelato[1]-gelatoRadius
+  const high = b ? b[1]+b[3]+b[4]+padding : stage.gelato[1]+gelatoRadius
   const apex = Math.max(lo,Math.min(hi,vy/gravity))
   if(height(vy,apex)>high || Math.max(height(vy,lo),height(vy,hi))<low) return Infinity
 
   function inside(t){
     const x = slingX+vx*t, y = height(vy,t)
     if(b) return touches(b,x,y,start+t)
-    const dx = x-stage.leaf[0], dy = y-stage.leaf[1]
-    return dx*dx + dy*dy <= leafRadius*leafRadius
+    const dx = x-stage.gelato[0], dy = y-stage.gelato[1]
+    return dx*dx + dy*dy <= gelatoRadius*gelatoRadius
   }
   if(inside(lo)) return lo
   while(lo < hi){
@@ -127,8 +127,8 @@ export function trace(stage,u,v,start=0){
       side = -1
     }
   }
-  const leaf = firstContact(null,stage,vx,vy,start,t)
-  return {hit,t,x:slingX+vx*t,y:height(vy,t),leafAt:leaf<=t ? leaf : null,block,side,
+  const gelato = firstContact(null,stage,vx,vy,start,t)
+  return {hit,t,x:slingX+vx*t,y:height(vy,t),gelatoAt:gelato<=t ? gelato : null,block,side,
           floor:hit===miss && t===floorTime}
 }
 

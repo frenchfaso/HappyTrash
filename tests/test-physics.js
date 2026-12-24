@@ -1,10 +1,10 @@
-import {beginDrag,clampAim} from './aim.js'
+import {beginDrag,clampAim} from '../src/aim.js'
 import assert from 'node:assert/strict'
-import {available,restore} from './progress.js'
-import {stages,deck,rating} from './rules.js'
-import {trash} from './art.js'
-import {trace,point,top,tensionAt,rebound,releaseDelay,rimY,gravity,power,maxPullX,maxPullY,minPull,wall,obstacle,miss} from './physics.js'
-import {advance,launch,prediction} from './simulation.js'
+import {available,restore} from '../src/progress.js'
+import {stages,deck,rating} from '../src/rules.js'
+import {trash} from '../src/art.js'
+import {trace,point,top,tensionAt,rebound,releaseDelay,rimY,gravity,power,maxPullX,maxPullY,minPull,wall,obstacle,miss} from '../src/physics.js'
+import {advance,launch,prediction} from '../src/simulation.js'
 
 const near=(a,b,tolerance=1e-8)=>assert.ok(Math.abs(a-b)<tolerance,`${a} vs ${b}`)
 const stage=stages[0]
@@ -29,8 +29,8 @@ for(const age of [0,.025,.05,.1,.2,.3,.4,.48]){
 }
 const shot=trace(stage,40,90)
 near(shot.y,rimY(stage,0))
-assert.ok(shot.leafAt<shot.t)
-near(Math.hypot(...point(40,90,shot.leafAt).map((x,i)=>x-stage.leaf[i])),33,.03)
+assert.ok(shot.gelatoAt<shot.t)
+near(Math.hypot(...point(40,90,shot.gelatoAt).map((x,i)=>x-stage.gelato[i])),33,.03)
 assert.equal(trace(stages[1],69,90).hit,1)
 assert.equal(trace(stages[2],20,90).hit,obstacle)
 assert.equal(trace(stages[6],14,90).block[5],'board')
@@ -55,10 +55,10 @@ assert.deepEqual(moving.path,trace(moving.stage,38,90,moving.time))
 
 for(const fps of [15,30,60,90,120,144]){
   const g=makeGame(),seen=[]
-  const events={leaf:()=>seen.push('leaf'),land:()=>seen.push('land'),ready:()=>seen.push('ready'),finish:()=>seen.push('finish')}
+  const events={gelato:()=>seen.push('gelato'),land:()=>seen.push('land'),ready:()=>seen.push('ready'),finish:()=>seen.push('finish')}
   launch(g)
   for(let i=0;i<fps*3;i++)advance(g,1/fps,events)
-  assert.deepEqual(seen,['leaf','land','ready'])
+  assert.deepEqual(seen,['gelato','land','ready'])
   assert.equal(g.index,1)
   assert.equal(g.hits,1)
   assert.equal(g.points,350)
@@ -90,7 +90,7 @@ for(const [i,s] of stages.entries()){
  assert.ok(available(campaign,i))
  const g={...makeGame(),stage:{...s,blocks:[...s.blocks]},items:deck(s,trash)}
  let done=false
- const events={land:()=>assert.ok(g.correct),finish:()=>{done=true},ready(){},leaf(){}}
+ const events={land:()=>assert.ok(g.correct),finish:()=>{done=true},ready(){},gelato(){}}
  for(const item of g.items){
   const cycle=2*Math.PI/2.7
   g.time=Math.ceil(g.time/cycle)*cycle
@@ -99,7 +99,7 @@ for(const [i,s] of stages.entries()){
    const path=trace(g.stage,u,v,g.time)
    if(path.hit!==item.id)continue
    aim=[u,v]
-   if(g.collected||path.leafAt!==null)break search
+   if(g.collected||path.gelatoAt!==null)break search
   }
   assert.ok(aim)
   g.aim=aim
@@ -112,7 +112,7 @@ for(const [i,s] of stages.entries()){
  campaign.best[i]=rating(g)
 }
 assert.equal(campaign.best.reduce((a,b)=>a+b),45)
-console.log('Campaign completed in',shots,'shots with 45 stars and 15 leaves without the beach ball.')
+console.log('Campaign completed in',shots,'shots with 45 stars and 15 gelato cones without the beach ball.')
 
 // A phone player should have a real window for the drag, not just a
 // single exact coordinate. Check all nine neighbours at 1 CSS pixel spacing.

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import {createSoundtrack} from './soundtrack.js'
+import {createSoundtrack} from '../src/soundtrack.js'
 
 // Track Web Audio's linear ramp endpoints in audio time, independent of RAF.
 function parameter(){

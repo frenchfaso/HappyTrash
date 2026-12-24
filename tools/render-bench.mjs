@@ -9,11 +9,11 @@ for(const name of ['main','branch']){
   mkdirSync(dir,{recursive:true})
   const files=name==='main'
     ?execFileSync('git',['ls-tree','--name-only',base],{encoding:'utf8'}).split('\n')
-    :readdirSync('.')
+    :readdirSync('src')
   for(const file of files.filter(f=>f.endsWith('.js')&&!f.startsWith('test')&&!['benchmark.js','vite.config.js','main.js','standalone.js','lan.js','audio.js'].includes(f))){
     let src=name==='main'
       ?execFileSync('git',['show',base+':'+file],{encoding:'utf8'})
-      :readFileSync(file,'utf8')
+      :readFileSync('src/'+file,'utf8')
     if(file==='scene.js'){
       // Pin the animation and reflection clocks to the identical replay.
       src=src.replace('t=clock\n','t=sampleTime\n')

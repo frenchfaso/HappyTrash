@@ -3,7 +3,7 @@ import {point,minPull} from './physics'
 import {isPrecise} from './rules'
 import {prediction} from './simulation'
 import {batchModel} from './batching'
-import {goldenLeaf} from './models'
+import {gelatoModel} from './models'
 
 // One instanced plane for the entire dotted arc, trail, sparkles and impact.
 export function makeEffects(scene){
@@ -46,7 +46,7 @@ export function makeEffects(scene){
  batch.setColorAt(0,color)
  batch.instanceColor.setUsage(T.DynamicDrawUsage)
  const sample=[0,0]
- const token=batchModel(goldenLeaf())
+ const token=batchModel(gelatoModel())
  scene.add(token,batch)
  function fx(x,y,r,col,shape=1,angle=0,stretch=1){
   if(r<=0||batch.count>=128)return
@@ -68,8 +68,8 @@ export function makeEffects(scene){
  batch.visible=true
  const {time,phase,t,stage:s,aim:[u,v]}=g
  batch.count=0
- const [lx,ly]=s.leaf
- const catching=!g.ball&&phase==='flight'&&g.path.leafAt!==null&&t>=g.path.leafAt
+ const [lx,ly]=s.gelato
+ const catching=!g.ball&&phase==='flight'&&g.path.gelatoAt!==null&&t>=g.path.gelatoAt
  token.visible=!g.collected&&!catching
  if(token.visible){
  token.position.set(lx,-ly+Math.sin(time*3)*3,0);token.rotation.set(.08,Math.sin(time*2)*.44,Math.cos(time*3)*.14)
@@ -78,7 +78,7 @@ export function makeEffects(scene){
  fx(lx+18,ly-15,7+Math.sin(time*4)*6,0xfffeea,3)
  fx(lx-18,ly+8,6-Math.sin(time*4)*5,0xfff6a0,3)
  }
- if(catching&&!g.collected)bloom(lx,ly,t-g.path.leafAt,10)
+ if(catching&&!g.collected)bloom(lx,ly,t-g.path.gelatoAt,10)
  if(phase==='aim'&&u>=minPull){
  const arc=prediction(g)
  const sampleCount=Math.ceil(arc.t*(u+v+35)*.11)

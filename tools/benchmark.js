@@ -1,7 +1,7 @@
 import {execFileSync} from 'node:child_process'
 import {performance} from 'node:perf_hooks'
-import {stages} from './rules.js'
-import {trace,slingY,maxPullY} from './physics.js'
+import {stages} from '../src/rules.js'
+import {trace,slingY,maxPullY} from '../src/physics.js'
 
 // Keep the reference implementation and its workload independent of the
 // current branch. No checkout or modification of the working tree is needed.
@@ -10,7 +10,7 @@ const original = await import('data:text/javascript;base64,'+baseline.toString('
 const shots = []
 for(const [level,stage] of stages.entries()){
   for(const xs of stage.stops?.map(x=>[x]) ?? [stage.xs]){
-    const s = {...stage,xs}
+    const s = {...stage,xs,leaf:stage.gelato} // The baseline uses the original collectible name.
     for(const start of [0,.45,.82,1.33,1.78]){
       for(let u=12;u<=144;u+=2)for(let v=15;v<=maxPullY;v+=2){
         shots.push({s,level,u,v,start})

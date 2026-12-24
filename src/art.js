@@ -2,6 +2,15 @@ export const recyclingArrow='M-17 -7L-10 -19Q-8 -22 -3 -22H3Q7 -22 9 -18L14 -10L
 export const colors=[['#ffac53','#bf5526','#74301c'],['#9bfc4e','#20c754','#04713b'],['#fff779','#ffce16','#f68a0b'],['#54ebff','#198cff','#174dc5'],['#e7f2f7','#92a9bd','#485b79']]
 export const names=['Umido','Vetro','Plastica e lattine','Carta e cartone','Non riciclabile']
 export const svg=(v,s)=>'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(`<svg width="512" height="${512*v.split(" ")[3]/v.split(" ")[2]}" xmlns="http://www.w3.org/2000/svg" viewBox="${v}" stroke="#103352" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">${s}</svg>`)
+// Shared by the HUD, map, help and the canvas fallback.
+export const gelatoIcon=svg('0 0 42 54',`<g stroke-width="2.4">
+ <path fill="#ffb745" d="M8 23H34L21 52Z"/>
+ <path stroke="#b9631c" stroke-width="1.7" d="M13 31L24 42M20 30L27 37M29 31L18 42M22 30L15 37"/>
+ <circle fill="#68df99" cx="12" cy="21" r="10"/>
+ <circle fill="#ffdf83" cx="30" cy="21" r="10"/>
+ <circle fill="#ff5488" cx="21" cy="11.5" r="10"/>
+ <path stroke="#fff9df" fill="none" d="M16 9Q17 6 20 6M6 22L8 19M30 18L32 16"/>
+</g>`)
 const eyes=(x,y)=>`<ellipse cx="${x}" cy="${y}" rx="7" ry="10" fill="#102442"/><circle cx="${x-2}" cy="${y-4}" r="3" fill="white" stroke="none"/>`
 // Shared face art for the front decal and the 2D bin.
 export function grimace(face){

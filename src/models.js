@@ -169,6 +169,42 @@ function peel(g,pts,side){
  tube(g,0xffef91,pts.map(([x,y,z])=>[x,y+1,z+2.55]),.85).children[0].visible=false
  sphere(g,0x905023,...pts.at(-1),2.1,2.1,2.4,.28)
 }
+// A single curved rind. Adjacent colours share an edge on both faces.
+// Overlapping extruded arcs would fight for the same depth as the sling sways.
+function watermelon(g){
+ const segments=24
+ function point(r,k,z){
+  const a=(k/segments-.5)*2.6
+  return [r*Math.sin(a),14-r*Math.cos(a),z]
+ }
+ function band(color,outer,inner,depth,shell=false){
+  const vertices=[]
+  function quad(a,b,c,d){vertices.push(...a,...b,...c,...a,...c,...d)}
+  const front=k=>point(outer,k,depth),back=k=>point(outer,k,-depth)
+  const inside=k=>point(inner,k,depth),reverse=k=>point(inner,k,-depth)
+  for(let k=0;k<segments;k++){
+   const j=k+1
+   quad(front(k),front(j),inside(j),inside(k))
+   quad(back(j),back(k),reverse(k),reverse(j))
+   if(shell||outer===31)quad(back(k),back(j),front(j),front(k))
+   if(shell||inner===17)quad(inside(k),inside(j),reverse(j),reverse(k))
+  }
+  quad(back(0),front(0),inside(0),reverse(0))
+  quad(front(segments),back(segments),reverse(segments),inside(segments))
+  const geo=new T.BufferGeometry()
+  geo.setAttribute('position',new T.Float32BufferAttribute(vertices,3))
+  geo.computeVertexNormals()
+  piece(g,geo,color,0,0,0,0)
+ }
+ band(0x12833f,31,27.5,5)
+ band(0x9dda39,27.5,25,5)
+ band(0xfff4bf,25,22.5,5)
+ band(0xfa423c,22.5,17,5)
+ band(outline,31.9,16.1,5.9,true)
+ for(const k of [6,11,16]){
+  sphere(g,ink,...point(19.6,k,5.1),.98,1.52,.55,0).rotation.z=(k-12)*.1
+ }
+}
 export function itemModel(i){
  const g=new T.Group()
  if(i===0){
@@ -310,12 +346,7 @@ export function itemModel(i){
  const poo=0x91512a
  for(let k=0;k<3;k++)sphere(g,poo,k%2,-14+k*6,16-k,11-k*3,4,4,.55)
  }else if(i===15){
- for(const [j,color] of [0x219445,0xa9de47,0xfff6b6,0xf65946].entries()){
- const r=31-j*3
- const arc=Array.from({length:15},(_,k)=>{const a=(k-7)*.185;return [r*Math.sin(a),14-r*Math.cos(a)]})
- slab(g,color,[...arc,...arc.slice().reverse().map(([x,y])=>[x*.86,14+(y-14)*.86])],10,0,.3)
- }
- for(const x of [-10,6])sphere(g,ink,x,-5+x*x*.018,5.6,1,1.6,.6,0)
+ watermelon(g)
  }else if(i===16){
  tube(g,white,[[-4,-3,0],[-13,-12,0],[-19,-18,0]],4)
  for(let k of [-1,1])sphere(g,white,-19+3*k,-18-3*k,0,5)
@@ -542,12 +573,21 @@ export function platform(w,h,style){
  }
  return g
 }
-export function goldenLeaf(){
+export function gelatoModel(){
  const g=new T.Group()
- const pts=[[-14,-12],[-16,-3],[-13,7],[-7,13],[15,17],[16,-1],[12,-9],[4,-15],[-7,-16]]
- slab(g,0xffb716,pts,3,0,1.3)
- slab(g,0xffed55,[[-13,-11],[-14,-3],[-10,7],[-6,10],[13,15]],1,3,.6)
- tube(g,0xab5915,[[-19,-19,4],[-6,-6,4],[8,8,4]],1.5).children[0].visible=false
- tube(g,0xfffaab,[[-13,1,5],[-10,7,5],[-3,11,5]],1.5).children[0].visible=false
+ // Waffle cone with two crossing sets of raised diagonal ridges.
+ cyl(g,0xe68c32,0,-12,0,11,.8,22,.95)
+ for(const sign of [-1,1])for(let i=0;i<6;i++){
+  const path=Array.from({length:7},(_,j)=>{
+   const a=i*Math.PI/3+sign*j*.34,r=2+j*1.48
+   return new T.Vector3(r*Math.sin(a),-20.5+j*3.2,r*Math.cos(a))
+  })
+  piece(g,new T.TubeGeometry(new T.CatmullRomCurve3(path),10,.43,5),0xffcf6c,0,0,0,0)
+ }
+ cyl(g,0xffbb4a,0,-1.7,0,11.9,11.5,3,.6)
+ for(const [x,y,z,c] of [[-7,5,0,0x68df99],[7,5,1,0xffdf83],[0,16,0,0xff5488]]){
+  sphere(g,c,x,y,z,9.3,9,9,.95)
+  sphere(g,0xfff8dd,x-3.5,y+4,z+6.9,2.1,1.16,.5,0).rotation.z=.62
+ }
  return g
 }

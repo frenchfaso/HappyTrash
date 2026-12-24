@@ -4,8 +4,8 @@ import {groundY} from './physics.js'
 const ground=(type,x,w,h)=>[x,groundY-h,w,h,0,type]
 const ring=(x,y,d)=>[x,y,d,d,0,'ring']
 const kite=(x,y,d,travel)=>[x,y,d,d,travel,'kite']
-function level(xs,lifts,w,goal,shots,leaf,...blocks){
- return {xs,lifts,w,goal,shots,leaf,blocks}
+function level(xs,lifts,w,goal,shots,gelato,...blocks){
+ return {xs,lifts,w,goal,shots,gelato,blocks}
 }
 export const chapters=[
  [ // Promenade – distance, sorting, then clearance.
@@ -62,7 +62,7 @@ export function nextShot(g){
  g.aim=[0,0]
 }
 export function scoreShot(game){
- const {hit,leafAt,block}=game.path
+ const {hit,gelatoAt,block}=game.path
  // The beach ball can also knock down moving obstacles.
  const i=block&&(game.ball||!block[4])?game.stage.blocks.indexOf(block):-1
  game.cleared=i>=0
@@ -78,7 +78,7 @@ export function scoreShot(game){
  game.correct=hit===game.items[game.index].id
  game.streak=game.correct?game.streak+1:0
  game.perfect=game.correct&&isPrecise(game.stage,game.path)
- game.bonus=game.correct&&!game.collected&&leafAt!==null
+ game.bonus=game.correct&&!game.collected&&gelatoAt!==null
  if(game.bonus)game.collected=true
  game.earned=game.correct?100+(game.perfect?50:0)+25*Math.min(4,game.streak-1)+(game.bonus?200:0):0
  game.points+=game.earned

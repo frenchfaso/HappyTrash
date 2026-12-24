@@ -3,11 +3,11 @@
   "version": "1.0.0",
   "description": "Happy Trash • A 3D recycling slingshot game set on Lake Garda",
   "scripts": {
-    "test": "node test.js && node test-physics.js && node test-soundtrack.js",
+    "test": "node tests/test.js && node tests/test-physics.js && node tests/test-soundtrack.js && node tests/test-updates.js",
     "dev": "vite",
-    "lan": "node tools/lan-audio.js && node lan.js",
-    "build": "vite build && node standalone.js && node tools/pwa.mjs",
-    "bench": "node benchmark.js",
+    "lan": "node tools/lan-audio.js && node tools/lan.js",
+    "build": "vite build && node tools/standalone.js && node tools/pwa.mjs",
+    "bench": "node tools/benchmark.js",
     "bench:render": "node tools/render-bench.mjs"
   },
   "keywords": [],

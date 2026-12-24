@@ -16,6 +16,7 @@ export function restore(saved){
  }else if(Number.isInteger(saved?.legacyScene)&&saved.legacyScene>=0&&saved.legacyScene<chapters.length){
   legacyScene=saved.legacyScene
  }
+ // Keep the original collectible key so previous saves award the same cones.
  return {best,records:read('records',Number.MAX_SAFE_INTEGER),leaves:read('leaves',1),legacyScene}
 }
 export function available({best,legacyScene},i){

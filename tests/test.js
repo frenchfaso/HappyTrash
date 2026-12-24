@@ -1,22 +1,22 @@
 import {readFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
-import {itemName,detectLanguage,languages,labels,binNames,messages,switchLanguage,place} from './language.js'
-import {chapters,stages,isPrecise,canReachGoal,deck,rating,scoreShot,recovery,binX,nextShot,canSwap,swapBall,spareBonus} from './rules.js'
-import {postcard} from './postcards.js'
-import {beginDrag,updateDrag,clampAim} from './aim.js'
-import {restore,available,recordResult,perScene} from './progress.js'
-import {trace,maxPullY} from './physics.js'
-import {trash} from './art.js'
-import {fork,itemModel,obstacle,platform,binModel,goldenLeaf} from './models.js'
-import {batchModel} from './batching.js'
-import {indexBatch} from './geometry.js'
+import {itemName,detectLanguage,languages,labels,binNames,messages,switchLanguage,place} from '../src/language.js'
+import {chapters,stages,isPrecise,canReachGoal,deck,rating,scoreShot,recovery,binX,nextShot,canSwap,swapBall,spareBonus} from '../src/rules.js'
+import {postcard} from '../src/postcards.js'
+import {beginDrag,updateDrag,clampAim} from '../src/aim.js'
+import {restore,available,recordResult,perScene} from '../src/progress.js'
+import {trace,maxPullY} from '../src/physics.js'
+import {trash} from '../src/art.js'
+import {fork,itemModel,obstacle,platform,binModel,gelatoModel} from '../src/models.js'
+import {batchModel} from '../src/batching.js'
+import {indexBatch} from '../src/geometry.js'
 import {StbVorbis} from 'stb-vorbis'
-import {createAmbience} from './ambience.js'
-import {tabletScale} from './render-scale.js'
-import {createPlayer,sampleRate} from './midi-engine.js'
+import {createAmbience} from '../src/ambience.js'
+import {tabletScale} from '../src/render-scale.js'
+import {createPlayer,sampleRate} from '../src/midi-engine.js'
 import {BasicMIDI,SoundBankLoader} from 'spessasynth_core'
-import {BoxGeometry} from 'three'
-import {rejection,spitAt} from './rejection.js'
+import {BoxGeometry,Raycaster,Vector3} from 'three'
+import {rejection,spitAt} from '../src/rejection.js'
 
 assert.equal(tabletScale(1024,682,2,false),null)
 assert.equal(tabletScale(852,393,2,true),null)
@@ -78,11 +78,11 @@ for(const [i,stage] of stages.entries()){
  const counts=xs.map(()=>0)
  let bonuses=0
  for(let u=10;u<=144;u+=2)for(let v=8;v<=maxPullY;v+=2){
- const {hit,leafAt,x,block}=trace(s,u,v,start)
+ const {hit,gelatoAt,x,block}=trace(s,u,v,start)
  if(block)reached.add(block)
  if(hit>=0){
  if(Math.abs(x-xs[hit])<=s.w*.14)counts[hit]++
- if(leafAt!==null)bonuses++
+ if(gelatoAt!==null)bonuses++
  }
  }
  assert.ok(counts.every(n=>n>0),JSON.stringify({start,xs,counts}))
@@ -90,12 +90,12 @@ for(const [i,stage] of stages.entries()){
  }
  assert.equal(reached.size,stage.blocks.length)
 }
-console.log('15 levels, precision shots, leaves across 24 phases, reachable obstacles and save migration verified.')
+console.log('15 levels, precision shots, gelato cones across 24 phases, reachable obstacles and save migration verified.')
 
 const g={stage:{...stages[0]},items:deck(stages[0],trash),index:0,hits:0,streak:0,points:0,collected:false}
 for(const [i,x] of stages[0].stops.entries()){
  assert.equal(g.stage.xs[0],x)
- g.path={hit:i===0?-1:0,x,leafAt:.5}
+ g.path={hit:i===0?-1:0,x,gelatoAt:.5}
  scoreShot(g)
  assert.equal(g.bonus,i===1)
  assert.equal(g.points,[0,350,525][i])
@@ -116,7 +116,7 @@ console.log('Sequences, stars, one-time bonus, accuracy, streaks and first-level
 // Only a wrong category gets a return arc. It cannot score a second hit.
 for(const stage of stages.slice(1))for(const hit of stage.xs.keys()){
  const item=trash.find(o=>o.id!==hit)
- const shot={items:[item],index:0,stage,hits:0,points:100,streak:1,phase:'result',path:{hit,x:stage.xs[hit],leafAt:.2}}
+ const shot={items:[item],index:0,stage,hits:0,points:100,streak:1,phase:'result',path:{hit,x:stage.xs[hit],gelatoAt:.2}}
  scoreShot(shot)
  const pose=delay=>rejection({...shot,delay})
  assert.equal(pose(.2).item,null)
@@ -149,7 +149,21 @@ globalThis.Path2D=class {}
 globalThis.document={createElement:()=>({getContext:()=>({fillText(text){assert.ok(!text.includes('♻'))},fill(){},fillRect(){},
  save(){},restore(){},rotate(){},scale(){},translate(x){assert.equal(x,256)}})})}
 assert.ok(batchModel(fork()).getObjectByName('port'))
-assert.ok(goldenLeaf().children.length)
+const cone=gelatoModel()
+const scoops=cone.children.filter(child=>child.geometry.type==='SphereGeometry'&&child.position.z<2)
+assert.equal(scoops.length,3)
+assert.equal(new Set(scoops.map(m=>m.material.color.getHex())).size,3)
+assert.ok(batchModel(cone).children.length)
+
+// Probe both cut faces between the seeds. At every radius there should be
+// exactly one visible surface, including where the old arcs overlapped.
+const rind=batchModel(itemModel(15)).children.find(m=>m.material.isMeshToonMaterial)
+for(const side of [-1,1])for(const a of [-.98,.16,.74]){
+ for(const r of [18.5,21.8,23.2,24.6,25.5,27.1,28,30]){
+  const ray=new Raycaster(new Vector3(r*Math.sin(a),14-r*Math.cos(a),side*15),new Vector3(0,0,-side))
+  assert.equal(ray.intersectObject(rind).length,1,`Rind at angle ${a}, radius ${r}, side ${side}`)
+ }
+}
 for(let i=0;i<trash.length;i++){
  const obj=batchModel(itemModel(i))
  assert.ok(obj.children.length)
@@ -213,7 +227,7 @@ for(const s of stages){
  assert.equal(game.ball,false)
  swapBall(game)
  game.phase='result'
- game.path={hit:block?-2:0,block,leafAt:.15}
+ game.path={hit:block?-2:0,block,gelatoAt:.15}
  scoreShot(game)
  assert.equal(game.cleared,!!block)
  assert.deepEqual(game.stage.blocks,s.blocks.filter(b=>b!==block))
@@ -276,7 +290,7 @@ for(let step=0;step<24;step++){
 }
 console.log('Moving kite verified across 24 phases.')
 
-const midiFile=name=>new Uint8Array(readFileSync(new URL('./midi/'+name,import.meta.url))).buffer
+const midiFile=name=>new Uint8Array(readFileSync(new URL('../assets/midi/'+name,import.meta.url))).buffer
 await StbVorbis.ready
 const sf3=midiFile('Garda.sf3')
 const playMIDI=createPlayer(sf3.slice(0))
@@ -300,7 +314,7 @@ for(const [i,song] of themes.entries()){
 }
 console.log('Six distinct MIDI tracks rendered in stereo with Garda.sf3 at 112 BPM.')
 
-const lakes=chapters.map((_,i)=>readFileSync(new URL('./ambience/'+(i+1)+'.ogg',import.meta.url)))
+const lakes=chapters.map((_,i)=>readFileSync(new URL('../assets/ambience/'+(i+1)+'.ogg',import.meta.url)))
 for(const [i,lake] of lakes.entries()){
  const {channels,sampleRate}=StbVorbis.decode(lake)
  assert.equal(channels.length,2)

@@ -22,7 +22,7 @@ export function launch(g){
   g.preview=null
   g.phase='flight'
   g.t=-releaseDelay
-  g.leafSound=false
+  g.gelatoSound=false
   return true
 }
 
@@ -32,9 +32,9 @@ export function advance(g,dt,events){
   g.time+=dt
   if(g.phase==='flight'){
     g.t+=dt
-    if(!g.ball&&!g.collected&&!g.leafSound&&g.path.leafAt!==null&&g.t>=g.path.leafAt){
-      g.leafSound=true
-      events.leaf()
+    if(!g.ball&&!g.collected&&!g.gelatoSound&&g.path.gelatoAt!==null&&g.t>=g.path.gelatoAt){
+      g.gelatoSound=true
+      events.gelato()
     }
     if(g.t<g.path.t)return
     g.delay=g.t-g.path.t

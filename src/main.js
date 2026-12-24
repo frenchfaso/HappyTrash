@@ -1,10 +1,11 @@
 import './style.css'
+import {watchUpdates} from './updates'
 import {postcard} from './postcards'
 import {restore,available,perScene,recordResult,maxStars,nextOpen as firstMissing} from './progress.js'
 import {lang,tr,binNames,language,switchLanguage,itemName as localizedItem,languages,preference} from './language'
 import {unit} from './layout'
 import {landscape} from './lake'
-import {bin,trash,colors,beachBall} from './art'
+import {bin,trash,colors,beachBall,gelatoIcon} from './art'
 import {advance,launch} from './simulation'
 import {beginDrag,updateDrag,clampAim} from './aim'
 import {impactSpeed} from './physics'
@@ -24,7 +25,7 @@ const levelTitle=i=>(i+1)+' · '+place(stages[i].scene)
 let g,screen,drag,lastPanelFrame=0,last=performance.now(),fromPause=false,saved
 try{saved=JSON.parse(localStorage.happyTrashV2??localStorage.happyTrashV1)}catch{}
 const progress=restore(saved)
-const {best,records,leaves}=progress
+const {best,records,leaves:cones}=progress
 const canPlay=i=>available(progress,i)
 const nextOpen=()=>firstMissing(progress)
 for(const k of Object.keys(options))if(typeof saved?.options?.[k]==='boolean')options[k]=saved.options[k]
@@ -69,7 +70,9 @@ function enter(){
  home()
 }
 function home(){
- landscape(0);theme(0);world.removeAttribute('aria-label');screen='home';showScene(false);fromPause=false
+ screen='home'
+ applyUpdate?.()
+ landscape(0);theme(0);world.removeAttribute('aria-label');showScene(false);fromPause=false
  ui.innerHTML=`<div class="bar"><span class="place">${icon('pin')} Nago-Torbole</span><i class="spacer"></i><button data-id="language" aria-label="${tr('language')}" title="${tr('language')}">${lang.toUpperCase()}</button>${audioButtons()}</div>
  ${logo}
  <div class="bins center">${[0,1,2,3,4].map(i=>`<img alt="" style="rotate:${(i-2)*5}deg;animation-delay:-${i*.6}s" src="${bin(i)}">`).join('')}</div>
@@ -81,7 +84,7 @@ function panel(key,title,body,buttons){
  ui.innerHTML=`<section class="veil ${key}"><div class="panel"><h1>${title}</h1>${body}<div class="row controls">${buttons}</div></div></section>`
  audioState()
 }
-const leaf='<i aria-hidden="true" class="leaf"></i>'
+const gelato=`<img class="gelato" alt="" src="${gelatoIcon}">`
 function languageMenu(){
  const choices={auto:tr('auto'),...languages}
  const buttons=Object.entries(choices).map(([code,name])=>{
@@ -90,7 +93,7 @@ function languageMenu(){
  }).join('')
  panel('languages',tr('language'),`<div class="languageGrid">${buttons}</div>`,homeBtn())
 }
-const tallies=()=>`<span class="tally">${icon('star')} ${total()} / ${maxStars}</span><span class="tally">${leaf} ${leaves.filter(Boolean).length} / ${stages.length}</span>`
+const tallies=()=>`<span class="tally">${icon('star')} ${total()} / ${maxStars}</span><span class="tally">${gelato} ${cones.filter(Boolean).length} / ${stages.length}</span>`
 function levels(){
  if(screen==='pause'||screen==='end'){
   world.removeAttribute('aria-label')
@@ -108,7 +111,7 @@ function chapter(scene){
   return `<button data-id="l${i}" class="challenge ${i===nextOpen()?'gold':''}" ${locked?'disabled':''}
    aria-label="${levelTitle(i)} · ${tr('hits')} ${s.goal}/${s.shots} · ★ ${best[i]}/3">
    <b>${i+1}</b>${postcard(s)}${locked?icon('lock'):stars(best[i])}
-   <span>${icon('target')} ${s.goal}/${s.shots}</span>${leaves[i]?leaf:''}</button>`
+   <span>${icon('target')} ${s.goal}/${s.shots}</span>${cones[i]?gelato:''}</button>`
  }).join('')
  panel('chapter',place(scene),`<div class="challenges">${cards}</div>`,btn('levels',tr('back'),'map'))
 }
@@ -120,7 +123,7 @@ function help(){
  [icon('sling'),tr('pull')],
  [icon('target'),tr('sort')],
  [ballIcon(),ballLesson()],
- [leaf,tr('gold')],
+ [gelato,tr('gelato')],
  [icon('star'),tr('stars')]]
  panel('help',tr('help'),`<div class="lessons">${parts.map(([pic,text])=>`<div><span>${pic}</span>${text}</div>`).join('')}</div><p class="keys">← ↑ ↓ → ${tr('aim')}　·　${tr('launch')}　·　Esc ${tr('pause')}</p>`,homeBtn()+btn('guide',tr('waste'))+playBtn())
 }
@@ -157,7 +160,7 @@ function finish(){
  else if(newLevel)summary=tr('unlocked')+' · '+levelTitle(g.level+1)
  else if(win)summary=levelTitle(g.level)
  const score=pb?tr('record'):tr('best')+' · '+records[g.level]
- panel('end',title,`${win?stars(n):''}<div class="stats"><span>${icon('target')}${g.hits}/${g.items.length}</span><span>${icon('trophy')}${g.points}</span>${g.collected?leaf:''}</div>
+ panel('end',title,`${win?stars(n):''}<div class="stats"><span>${icon('target')}${g.hits}/${g.items.length}</span><span>${icon('trophy')}${g.points}</span>${g.collected?gelato:''}</div>
  <div class="summary">${extra?`<span class="savedBall">${ballIcon()} +${extra}</span>`:''}${summary}</div>${win?`<small>${score}</small>`:''}`,
  homeBtn()+(final?'':mapBtn())+btn('retry',tr('retry'),'retry',win?'round':'gold')+(win?final?btn('levels',tr('levels'),'map','gold'):btn('next',tr('next'),'play','gold'):''))
  if(win&&(n===3||final||(newLevel&&(g.level+1)%perScene===0))){
@@ -179,7 +182,7 @@ function hud(intro=false,draw=true){
  <span class="hud target ${g.hits>=g.stage.goal?'met':!canReachGoal(g)?'short':''}" aria-label="${tr('hits')}">${icon('target')} <span id="hits">${target()}</span></span>
  ${canSwap(g)?`<button data-id="swap" class="round swap ${g.ball?'gold':''}" aria-label="${g.ball?itemName(item):ballName()}" title="${ballLesson()}" aria-pressed="${g.ball}"><img src="${g.ball?item.url:beachBall}" alt=""></button>`:''}
  ${g.phase==='aim'&&!canReachGoal(g)?btn('retry',tr('retry'),'retry','round'):''}
- <i class="spacer"></i><span class="points">${g.collected?leaf:''}<b>${g.points}</b></span>
+ <i class="spacer"></i><span class="points">${g.collected?gelato:''}<b>${g.points}</b></span>
  <span class="hud shots" aria-label="${tr('left')}">${icon('sling')} ${g.items.length-g.index}</span>
  ${fullscreen&&exitFullscreen?'<button class="round" data-id="fullscreen"></button>':''}</div>
  ${!g.level&&!g.index&&g.phase==='aim'?guideHand:''}
@@ -215,7 +218,7 @@ function feedback(){
   if(g.streak>=2)headline+=`<span class="combo">${tr('streak')} ×${g.streak}</span>`
  }else if(g.hit>=0)headline=binNames()[g.items[g.index].id]
  else if(g.hit===-2)headline=tr('blocked')
- document.querySelector('#msg').innerHTML=`<div class="center feedback ${g.correct||g.ball&&g.cleared?'':g.hit>=0?'bad rejected':'bad'}">${headline}${g.correct?`<strong>${g.bonus?leaf:''}+${g.earned}</strong>`:''}</div>`
+ document.querySelector('#msg').innerHTML=`<div class="center feedback ${g.correct||g.ball&&g.cleared?'':g.hit>=0?'bad rejected':'bad'}">${headline}${g.correct?`<strong>${g.bonus?gelato:''}+${g.earned}</strong>`:''}</div>`
 }
 function fire(){
  drag=null
@@ -281,12 +284,12 @@ function land(){
  hits.textContent=target()
  if(g.hits>=g.stage.goal)hits.parentElement.classList.add('met')
  if(g.hits===g.stage.goal)hits.parentElement.classList.add('pop')
- document.querySelector('.points').innerHTML=(g.collected?leaf:'')+'<b>'+g.points+'</b>'
+ document.querySelector('.points').innerHTML=(g.collected?gelato:'')+'<b>'+g.points+'</b>'
  fx(g.perfect?'perfect':'hit')
  }
  feedback()
 }
-const events={land,finish,leaf:()=>fx('leaf'),ready:()=>hud(false,false)}
+const events={land,finish,gelato:()=>fx('leaf'),ready:()=>hud(false,false)}
 function tick(now){
  requestAnimationFrame(tick)
  if(document.hidden||portrait.matches){last=now;return}
@@ -315,4 +318,7 @@ window.addEventListener('resize',()=>{
  // Resizing clears the WebGL framebuffer, even behind a frozen panel.
  if(!portrait.matches&&(screen==='pause'||screen==='end'||(screen==='guidePanel'&&fromPause)))render(g)
 })
+const applyUpdate=import.meta.env.PROD&&import.meta.env.MODE!=='offline'
+ ?watchUpdates(()=>screen==='opening'||screen==='home')
+ :null
 opening();requestAnimationFrame(tick)

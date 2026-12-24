@@ -21,14 +21,14 @@ const server=createServer(async(req,res)=>{
  }
  try{
   if(pwa){
-   const data=await readFile(new URL('./dist'+path,import.meta.url))
+   const data=await readFile(new URL('../dist'+path,import.meta.url))
    res.writeHead(200,{'Content-Type':types[path.split('.').at(-1)],'Cache-Control':'no-cache'})
    res.end(data)
    return
   }
   if(clip){
-   const dir=clip[1]==='music'?'tools/.runs/lan-audio':'ambience'
-   const data=await readFile(new URL('./'+dir+'/'+clip[2]+'.mp3',import.meta.url))
+   const dir=clip[1]==='music'?'tools/.runs/lan-audio':'assets/ambience'
+   const data=await readFile(new URL('../'+dir+'/'+clip[2]+'.mp3',import.meta.url))
    res.writeHead(200,{'Content-Type':'audio/mpeg','Content-Length':data.length,'Cache-Control':'private, max-age=3600'})
    res.end(data)
    return
@@ -37,7 +37,7 @@ const server=createServer(async(req,res)=>{
    'Cache-Control':asset?'public, max-age=31536000, immutable':'no-store'}
   let data
   if(asset){
-   data=await readFile(new URL('./dist'+path,import.meta.url))
+   data=await readFile(new URL('../dist'+path,import.meta.url))
    if(['js','css','sf3'].includes(asset[1])){
     headers.Vary='Accept-Encoding'
     if(/\bgzip\b/.test(req.headers['accept-encoding']||'')){
@@ -50,8 +50,8 @@ const server=createServer(async(req,res)=>{
     }
    }
   }else{
-   data=await readFile(new URL('./dist/index.html',import.meta.url))
-    .catch(()=>readFile(new URL('./HappyTrash.html',import.meta.url)))
+   data=await readFile(new URL('../dist/index.html',import.meta.url))
+    .catch(()=>readFile(new URL('../HappyTrash.html',import.meta.url)))
   }
   res.writeHead(200,{...headers,'Content-Length':data.length})
   res.end(data)

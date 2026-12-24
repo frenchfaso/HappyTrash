@@ -97,9 +97,7 @@ button svg{filter:drop-shadow(0 .08em #0736534d)}
 .lessons>div{display:flex;align-items:center;gap:.82em;line-height:1.28;text-align:left;margin:.52em 0}
 .lessons span{background:#0b719d;display:grid;place-items:center;color:#ffdd37;border-radius:50%;width:2.2em;aspect-ratio:1;flex:none}
 .keys{font-size:.77em;color:#35648b}
-.leaf{display:inline-block;width:1em;height:1.05em;position:relative;transform:rotate(12deg);filter:drop-shadow(0 1px 0 #824319)}
-.leaf:before{content:'';position:absolute;inset:0 .05em .13em 0;border-radius:90% 10% 85% 20%;background:linear-gradient(135deg,#fffcb2 29%,#ffe339 32% 53%,#ffac04 54%);border:.09em solid #af5b0e}
-.leaf:after{content:'';position:absolute;height:.75em;width:.11em;left:.22em;top:.35em;rotate:45deg;border-radius:1em;background:#91531a}
+.gelato{display:inline-block;width:1em;height:1.28em;vertical-align:middle;transform:rotate(12deg);filter:drop-shadow(0 1px 0 #824319)}
 .hud,.points,.intro{background:linear-gradient(#164d76,#102d50);box-shadow:0 .14em #082339;border-radius:2em;padding:.32em .64em;font:400 clamp(16px,min(3.65cqh,5cqw),32px) var(--title);display:flex;align-items:center;gap:.35em;border:2px solid #ffffff80}
 .target.met{background:linear-gradient(#1cb76e,#057758)}
 .target.short{background:linear-gradient(#e46336,#ae3346)}
@@ -151,7 +149,7 @@ button svg{filter:drop-shadow(0 .08em #0736534d)}
 @media(pointer:coarse){.keys{display:none}}
 @media(max-width:470px){.intro{display:none}}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-iteration-count:1!important;transition:none!important}.intro{display:none}}
-.challenge>.leaf{position:absolute;top:-.28em;right:-.26em;font-size:.92em;filter:drop-shadow(0 1px #8d4500) drop-shadow(0 0 1px white)}
+.challenge>.gelato{position:absolute;top:-.28em;right:-.26em;font-size:.92em;filter:drop-shadow(0 1px #8d4500) drop-shadow(0 0 1px white)}
 .stopLabel{top:141%}
 @media(min-height:600px) and (min-aspect-ratio:3/2){.chart{max-height:58cqh}}
 @media(max-height:360px){.levels .panel{padding:9px 10px 11px}.levels .controls{margin-top:7px}.guidePanel .legend{margin:.65cqh 0}}

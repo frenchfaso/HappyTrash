@@ -3,7 +3,7 @@ import {fileURLToPath} from 'node:url'
 
 export default defineConfig(({mode})=>{
  const offline=mode==='offline'
- const worker=fileURLToPath(new URL('./midi-worker.js',import.meta.url))
+ const worker=fileURLToPath(new URL('./src/midi-worker.js',import.meta.url))
  return {
   base:'./',
   assetsInclude:['**/*.mid','**/*.sf3'],

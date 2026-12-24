@@ -1,5 +1,5 @@
 import {props} from './postcards'
-import {bin,sling,svg,names,beachBall} from './art'
+import {bin,sling,svg,names,beachBall,gelatoIcon} from './art'
 import {binX,isPrecise} from './rules'
 import {slingY,point,top,tensionAt,rebound,minPull} from './physics'
 import {prediction} from './simulation'
@@ -15,7 +15,6 @@ const bins=names.map((_,i)=>[0,1,2,3].map(face=>bin(i,true,face)))
 const dot=svg('0 0 24 24','<circle cx="12" cy="12" r="10" fill="white" stroke-width="2"/>')
 const rope=svg('0 0 20 20','<rect width="20" height="20" fill="#402239" stroke="none"/>')
 const plank=svg('0 0 60 60','<rect width="56" height="56" x="2" y="2" rx="6" fill="#e48137"/><path fill="#96492b" d="M11 11H49V49H11Z"/><path stroke="#ffb951" stroke-width="7" d="M9 10L50 50M9 50L50 10"/><path stroke="#ffd798" d="M8 6H49"/>')
-const leaf=svg('0 0 46 46','<path fill="#ffcf19" d="M7 39Q-2 2 41 4Q45 48 7 39Z"/><path d="M3 43L30 15" stroke="#ad5506"/>')
 const star=svg('0 0 60 60','<path fill="#ffe532" d="M30 3L38 21L57 23L43 37L47 56L30 47L13 56L17 37L3 23L22 21Z"/>')
 let ratio
 function resize(){
@@ -51,7 +50,7 @@ export function render(g){
  ctx.scale(zoom,zoom)
  ctx.translate(-cx,-cy)
  const h=(s.w+6)/.81,lip=494-s.w
- if(!g.collected)draw(leaf,...s.leaf,42,42)
+ if(!g.collected)draw(gelatoIcon,...s.gelato,39,50,reduced.matches?0:Math.cos(time*3)*.14)
  for(const b of s.blocks){
  draw(obstacles[b[5]],b[0]+b[2]/2,top(b,time)+b[3]/2,b[2],b[3])
  }

@@ -3,18 +3,18 @@
 import {mkdirSync,readFileSync,statSync} from 'node:fs'
 import {spawnSync} from 'node:child_process'
 import {StbVorbis} from 'stb-vorbis'
-import {createPlayer,sampleRate} from '../midi-engine.js'
+import {createPlayer,sampleRate} from '../src/midi-engine.js'
 
 const dir='tools/.runs/lan-audio'
 const read=file=>new Uint8Array(readFileSync(file)).buffer
 const modified=file=>statSync(file,{throwIfNoEntry:false})?.mtimeMs??0
 
 async function prepare(){
- const bank='midi/Garda.sf3'
+ const bank='assets/midi/Garda.sf3'
  let play
  for(let id=0;id<6;id++){
-  const song='midi/'+id+'.mid',out=dir+'/'+id+'.mp3'
-  if(modified(out)>Math.max(...[bank,song,'midi-engine.js','tools/lan-audio.js'].map(modified)))continue
+  const song='assets/midi/'+id+'.mid',out=dir+'/'+id+'.mp3'
+  if(modified(out)>Math.max(...[bank,song,'src/midi-engine.js','tools/lan-audio.js'].map(modified)))continue
   if(!play){
    if(spawnSync('ffmpeg',['-version']).status!==0)throw Error('FFmpeg unavailable')
    mkdirSync(dir,{recursive:true})

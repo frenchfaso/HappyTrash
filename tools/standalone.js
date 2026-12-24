@@ -5,7 +5,7 @@ import {build} from 'vite'
 const read=path=>readFileSync(path,'utf8')
 const packages=['three','@fontsource/nunito','@fontsource/lilita-one','spessasynth_core','stb-vorbis','fflate']
 const licenses=packages.map(pkg=>pkg+'\n'+read('node_modules/'+pkg+'/LICENSE'))
-licenses.push('Garda.sf3 — instrument subset of GeneralUser GS by S. Christian Collins\n'+read('midi/LICENSE.txt'))
+licenses.push('Garda.sf3 — instrument subset of GeneralUser GS by S. Christian Collins\n'+read('assets/midi/LICENSE.txt'))
 const notices=licenses.join('\n')
 writeFileSync('dist/LICENSES.txt',notices)
 

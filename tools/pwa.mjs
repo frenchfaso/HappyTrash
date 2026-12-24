@@ -1,8 +1,8 @@
 // Run after standalone.js so the single-file game stays independent of HTTPS.
-import {readFile,writeFile} from 'node:fs/promises'
+import {readFile,writeFile,appendFile} from 'node:fs/promises'
 import {Resvg} from '@resvg/resvg-js'
 import {generateSW} from 'workbox-build'
-import {bin} from '../art.js'
+import {bin} from '../src/art.js'
 
 const icons=[]
 const mascot=decodeURIComponent(bin(2).split(',')[1]).replace(/<svg [^>]+>/,'<g transform="translate(-80 -97)" stroke="#103352" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">').replace('</svg>','</g>')
@@ -25,15 +25,8 @@ const html=await readFile('dist/index.html','utf8')
 await writeFile('dist/index.html',html.replace('</head>',`<link rel="manifest" href="./manifest.webmanifest">
 <link rel="apple-touch-icon" href="./icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<script>
-if (window.isSecureContext && 'serviceWorker' in navigator) {
- window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js')
-  .catch(error => console.warn('Happy Trash offline', error)))
-}
-</script></head>`))
+</head>`))
 
-// Let a waiting version activate after the last game closes. This keeps
-// the lazy-loaded audio worker in sync with open games during upgrades.
 const {count,size,warnings}=await generateSW({
  globDirectory:'dist',globPatterns:['index.html','manifest.webmanifest','icon-*.png','assets/**/*'],
  swDest:'dist/sw.js',inlineWorkboxRuntime:true,sourcemap:false,
@@ -41,4 +34,5 @@ const {count,size,warnings}=await generateSW({
  directoryIndex:'index.html',cleanupOutdatedCaches:true
 })
 if(warnings.length||!count)throw Error('Workbox: '+warnings.join('; '))
+await appendFile('dist/sw.js','\n'+await readFile('tools/sw-activation.js','utf8'))
 console.log('Workbox',count,'files,',size,'bytes')
