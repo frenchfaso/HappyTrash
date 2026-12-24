@@ -1,6 +1,8 @@
 import * as T from 'three'
 import {bin,sling,svg,names,beachBall} from './art'
-import {top,point,trace,binX} from './rules'
+import {binX} from './rules'
+import {point,top,tensionAt,rebound,minPull} from './physics'
+import {prediction} from './simulation'
 import {rejection} from './rejection'
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
 const host=document.querySelector('#world'),canvas=document.createElement('canvas')
@@ -45,7 +47,7 @@ function draw(url,x,y,w,h,angle=0){
 }
 export function render(g){
  const {stage:s,aim:[u,v],time,phase,t}=g
- const flying=phase==='flight'&&t>=0,result=phase==='result',pull=phase==='flight'?Math.sqrt(Math.max(0,-10*t)):1
+ const flying=phase==='flight'&&t>=0,result=phase==='result',pull=phase==='flight'?tensionAt(t):1
  const [x,y]=flying||result?point(u,v,t):[180-u*pull,375+v*pull]
  const follow=flying?Math.min(1,t*3):result?Math.max(0,Math.min(1,t*3)*(1-g.delay*1.6)):0
  zoom=1+.22*follow;cx=500+Math.max(-79,Math.min(79,x-500))*follow;cy=300+Math.max(-45,Math.min(45,y-300))*follow
@@ -53,7 +55,6 @@ export function render(g){
  count=0
  if(ctx){ctx.resetTransform();ctx.clearRect(0,0,canvas.width,canvas.height);ctx.scale(canvas.width/1000,canvas.height/600);ctx.translate(500,300);ctx.scale(zoom,zoom);ctx.translate(-cx,-cy)}
  const h=(s.w+6)/.81,lip=494-s.w
- g.lip=lip
  if(!g.collected)draw(leaf,...s.leaf,42,42)
  for(const b of s.blocks){
  const n=Math.max(1,Math.round(b[3]/(b[2]*ratio*.6)))
@@ -85,15 +86,16 @@ export function render(g){
  const dx=(flying||result?180:x)-180-a*sw*.34,dy=flying||result?0:y-375
  draw(rope,180+a*sw*.34+dx/2,375+dy/2,Math.hypot(dx,dy),6,Math.atan2(dy,dx))
  }
- if(phase==='aim'&&u){
- const path=trace(s,u,v,time,lip)
+ if(phase==='aim'&&u>=minPull){
+ const path=prediction(g)
  for(let t=.045;t<path.t;t+=.045)draw(dot,...point(u,v,t),12,10)
  draw(dot,path.x,path.y,18,16)
  }
  if(!result)draw(g.ball?beachBall:g.items[g.index].url,x,y,size,size*.6*ratio,flying?t*7:-.28)
- else if(g.delay<.23){
- const k=g.delay/.23,into=g.hit>=0
- draw(g.ball?beachBall:g.items[g.index].url,into?x+(s.xs[g.hit]-x)*k:x-40*k,into?lip-s.lifts[g.hit]+10*k:y-100*k+120*k*k,size*(1-k),size*.6*ratio*(1-k),t*7+k*2)
+ else if(g.delay<(g.hit>=0?.23:.48)){
+ const into=g.hit>=0,k=g.delay/(into?.23:.48)
+ const bounce=into?null:rebound(g.path,u,v,g.delay,g.ball)
+ draw(g.ball?beachBall:g.items[g.index].url,into?x+(s.xs[g.hit]-x)*k:bounce.x,into?lip-s.lifts[g.hit]+10*k:bounce.y,size*(1-k),size*.6*ratio*(1-k),t*7+k*2)
  }
  if(reject?.item){
  const p=reject.item

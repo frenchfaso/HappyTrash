@@ -1,5 +1,6 @@
 import * as T from 'three'
-import {point,trace} from './rules'
+import {point,minPull} from './physics'
+import {prediction} from './simulation'
 import {batchModel} from './batching'
 import {goldenLeaf} from './models'
 
@@ -30,7 +31,8 @@ export function makeEffects(scene){
    }else if(shape<4.5){
     a=(1.-smoothstep(.81,1.,d))*.85;
    }else{
-    a=.52*pow(max(0.,1.-d),2.);
+    float falloff=max(0.,1.-d);
+    a=.52*falloff*falloff;
    }
    gl_FragColor=vec4(col,a);
    #include <colorspace_fragment>
@@ -39,6 +41,7 @@ export function makeEffects(scene){
  const batch=new T.InstancedMesh(geo,mat,128)
  batch.frustumCulled=false;batch.renderOrder=500
  const transform=new T.Object3D(),color=new T.Color()
+ const sample=[0,0]
  const token=batchModel(goldenLeaf())
  scene.add(token,batch)
  function fx(x,y,r,col,shape=1,angle=0,stretch=1){
@@ -72,13 +75,13 @@ export function makeEffects(scene){
  fx(lx-18,ly+8,6-Math.sin(time*4)*5,0xfff6a0,3)
  }
  if(catching&&!g.collected)bloom(lx,ly,t-g.path.leafAt,10)
- if(phase==='aim'&&u>=10){
- const arc=trace(s,u,v,time,g.lip)
+ if(phase==='aim'&&u>=minPull){
+ const arc=prediction(g)
  const sampleCount=Math.ceil(arc.t*(u+v+35)*.11)
  for(let j=1;j<sampleCount;j++){
  const dt=j*arc.t/sampleCount
- const [a,b]=point(u,v,dt)
- fx(a,b,6.6-2*j/sampleCount,0xffffff)
+ point(u,v,dt,sample)
+ fx(sample[0],sample[1],6.6-2*j/sampleCount,0xffffff)
  }
  const ok=g.ball?!!arc.block:arc.hit>=0
  const c=ok?0xffdd2b:0xff5523
@@ -89,7 +92,9 @@ export function makeEffects(scene){
  if(phase==='flight'&&t>0){
  for(let i=1;i<=11;i++){
  const dt=t-.043-.016*i
- if(dt>0)fx(...point(u,v,dt),8.7-i*.7,i%2?0xffffed:0xffe491,4)
+ if(dt<=0)break
+ point(u,v,dt,sample)
+ fx(sample[0],sample[1],8.7-i*.7,i%2?0xffffed:0xffe491,4)
  }}
  if(phase==='result'){
  const {x,y}=g.path

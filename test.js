@@ -1,10 +1,13 @@
 import {readFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
 import {itemName,detectLanguage,languages,labels,binNames,messages,switchLanguage,place} from './language.js'
-import {stages,collision,trace,deck,rating,scoreShot,recovery,binX,nextShot,canSwap,swapBall,spareBonus} from './rules.js'
+import {stages,deck,rating,scoreShot,recovery,binX,nextShot,canSwap,swapBall,spareBonus} from './rules.js'
+import {trace} from './physics.js'
 import {trash} from './art.js'
 import {fork,itemModel,obstacle,platform,binModel,goldenLeaf} from './models.js'
 import {batchModel} from './batching.js'
+import {indexBatch} from './geometry.js'
+import {BoxGeometry} from 'three'
 import {rejection,spitAt} from './rejection.js'
 
 for(const stage of stages){
@@ -32,9 +35,6 @@ for(const stage of stages){
  assert.ok(bonuses>0,JSON.stringify({start,xs,bonuses}))
  }
 }
-assert.equal(collision(stages[1],400,380,0,410),-2)
-assert.equal(collision(stages[1],842,284,0,351),1)
-assert.equal(collision(stages[0],380,496,0,410),-1)
 console.log('Bersagli e bonus accessibili in 5 fasi, incluse tutte e tre le distanze iniziali.')
 
 const g={stage:{...stages[0]},items:deck(stages[0],trash),index:0,hits:0,streak:0,points:0,collected:false}
@@ -82,6 +82,14 @@ for(const stage of stages.slice(1))for(const hit of stage.xs.keys()){
 console.log('Reazioni ai bidoni sbagliati verificate per ogni bersaglio.')
 
 // Verify model assembly independently of the browser canvas rasterizer.
+const cube=new BoxGeometry().toNonIndexed().deleteAttribute('uv')
+// Repeat each record to exercise compression even for small shapes.
+const detailed=new BoxGeometry(2,2,2,2,2,2).toNonIndexed().deleteAttribute('uv')
+const packed=indexBatch(detailed.clone())
+assert.ok(packed.index && packed.attributes.position.count<detailed.attributes.position.count)
+const expanded=packed.toNonIndexed()
+for(const key of ['position','normal'])assert.deepEqual(expanded.attributes[key].array,detailed.attributes[key].array)
+assert.equal(indexBatch(cube).index,null)
 globalThis.Path2D=class {}
 globalThis.document={createElement:()=>({getContext:()=>({fillText(){},fill(){},fillRect(){}})})}
 assert.ok(batchModel(fork()).getObjectByName('port'))
@@ -115,8 +123,16 @@ for(const peel of banana.children.filter(m=>m.geometry.parameters?.radialSegment
 }
 const kite=batchModel(obstacle('kite',90,88))
 assert.equal(kite.userData.tail.parent,kite)
+const body=group=>group.children.find(c=>c.material?.isMeshToonMaterial).geometry
+const firstBin=batchModel(binModel(0))
 for(let i=0;i<5;i++){
  const bin=batchModel(binModel(i))
+ for(const [a,b] of [[bin,firstBin],[bin.userData.lid,firstBin.userData.lid]]){
+  assert.equal(body(a).index,body(b).index)
+  assert.equal(body(a).attributes.position,body(b).attributes.position)
+  assert.notEqual(body(a).attributes.color,body(b).attributes.color)
+  if(i)assert.notDeepEqual(body(a).attributes.color.array,body(b).attributes.color.array)
+ }
  const face=bin.children.find(c=>c.userData.articulated)
  assert.ok(face)
  bin.userData.act(1,-1,.3,0,0,false,false)

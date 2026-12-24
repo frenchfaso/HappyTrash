@@ -59,7 +59,8 @@ export function studioPaint(){
    outgoingLight*=mix(vec3(.76,.67,.83),vec3(1.25,1.19,1.04),smoothstep(-52.,29.,P.y));
    outgoingLight*=1.-.17*side;
    // Long soft reflections of the sky on the convex face.
-   float strip=exp(-pow(abs(u+.775)*13.,2.))+.55*exp(-pow(abs(u-.815)*22.,2.));
+   vec2 lines=(vec2(u)+vec2(.775,-.815))*vec2(13.,22.);
+   float strip=dot(exp(-lines*lines),vec2(1.,.55));
    outgoingLight+=strip*vec3(.29,.34,.38)*smoothstep(-42.,28.,P.y);
    outgoingLight+=.07*vec3(.85,.96,1.)*smoothstep(.26,.9,-u);
  }

@@ -3,9 +3,11 @@ import {lang,tr,binNames,language,switchLanguage,itemName as localizedItem,langu
 import {field,unit} from './layout'
 import {landscape} from './lake'
 import {bin,trash,colors,beachBall} from './art'
-import {render,showScene} from './scene'
+import {advance,launch} from './simulation'
+import {maxPullX,maxPullY,impactSpeed} from './physics'
+import {render,showScene,menu3D} from './scene'
 import {options,unlock,fx,theme,impact} from './audio'
-import {sparePoints,spareBonus,swapBall,canSwap,stages,trace,deck,rating,scoreShot,releaseDelay,recovery,nextShot} from './rules'
+import {sparePoints,spareBonus,swapBall,canSwap,stages,deck,rating} from './rules'
 import {icon,btn,stars,route,place,guideHand} from './badges'
 
 const ui=document.querySelector('main'),world=document.querySelector('#world')
@@ -103,10 +105,10 @@ function start(level,retry=false){
  landscape(level);theme(level+1)
  const stage={...stages[level],blocks:[...stages[level].blocks]}
  const items=retry?g.items:deck(stage,trash)
- g={stage,level,items,hasBall:stage.blocks.length>0,ball:false,ballUsed:false,index:0,hits:0,phase:'aim',time:0,t:0,aim:[0,0],points:0,streak:0,perfect:false,collected:false,loaded:0,lip:494-stage.w}
+ g={stage,level,items,hasBall:stage.blocks.length>0,ball:false,ballUsed:false,index:0,hits:0,phase:'aim',time:0,t:0,aim:[0,0],points:0,streak:0,perfect:false,collected:false,loaded:0}
  showScene(true);hud(true)
 }
-function hud(intro=false){
+function hud(intro=false,draw=true){
  screen='game'
  const item=g.items[g.index]
  ui.innerHTML=`<div class="bar gameBar">${btn('pause',tr('pause'),'pause','round')}
@@ -119,7 +121,7 @@ function hud(intro=false){
  <div aria-live="polite" id="msg"></div>`
  world.setAttribute('aria-label',g.ball?ballName():itemName(item))
  if(g.phase==='result')feedback()
- render(g)
+ if(draw)render(g)
 }
 function swap(){
  if(screen!=='game'||drag||!canSwap(g))return
@@ -141,24 +143,28 @@ function feedback(){
 }
 function fire(){
  drag=null
- if(g.aim[0]<10){g.aim=[0,0];return}
+ if(!launch(g))return
  ui.querySelector('[data-id=swap]')?.remove()
- g.phase='flight';g.t=-releaseDelay;g.path=trace(g.stage,...g.aim,g.time,g.lip);g.leafSound=false;fx('throw')
+ fx('throw')
 }
 world.onpointerdown=e=>{
  if(screen!=='game'||g.phase!=='aim'||drag||e.button!==0)return
  unlock();fx('pull');drag={id:e.pointerId,x:e.clientX,y:e.clientY};world.setPointerCapture(e.pointerId)
 }
 function aim(u,v){
- document.querySelector('.guide')?.remove();document.querySelector('.intro')?.remove()
- g.aim=[Math.max(0,Math.min(144,u)),Math.max(0,Math.min(101,v))]
+ if(!g.aim[0]&&!g.aim[1]){
+   ui.querySelector('.guide')?.remove()
+   ui.querySelector('.intro')?.remove()
+ }
+ g.aim[0]=Math.max(0,Math.min(maxPullX,u))
+ g.aim[1]=Math.max(0,Math.min(maxPullY,v))
 }
 world.onpointermove=e=>{
  if(e.pointerId!==drag?.id)return
  aim((drag.x-e.clientX)/unit(),(e.clientY-drag.y)/unit())
 }
 world.onpointerup=e=>{if(e.pointerId===drag?.id){world.onpointermove(e);fire()}}
-world.onpointercancel=world.onlostpointercapture=()=>{if(drag){drag=null;g.aim=[0,0]}}
+world.onpointercancel=world.onlostpointercapture=e=>{if(e.pointerId===drag?.id){drag=null;g.aim=[0,0]}}
 addEventListener('keydown',e=>{
  if(e.key==='Escape'){
  if(screen==='game')pause()
@@ -182,9 +188,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&screen==='
 matchMedia('(orientation:portrait) and (pointer:coarse)').addEventListener('change',e=>{if(e.matches&&screen==='game')pause()})
 function land(){
  const {hit,t,block}=g.path
- g.t=t
- impact(g.ball&&hit>=0?-3:hit,block?.[5],g.ball?-1:g.items[g.index].id,Math.hypot(g.aim[0]*6,t*700-g.aim[1]*6))
- g.phase='result';g.delay=0;scoreShot(g)
+ impact(g.ball&&hit>=0?-3:hit,block?.[5],g.ball?-1:g.items[g.index].id,impactSpeed(g.aim[0],g.aim[1],t))
  if(g.correct){
  document.querySelector('#hits').textContent=target()
  document.querySelector('.points').innerHTML=(g.collected?leaf:'')+'<b>'+g.points+'</b>'
@@ -192,22 +196,18 @@ function land(){
  }
  feedback()
 }
+const events={land,finish,leaf:()=>fx('leaf'),ready:()=>hud(false,false)}
 function tick(now){
  requestAnimationFrame(tick)
- const dt=Math.min(.06,(now-last)/1000);last=now
- if(screen!=='game')return
- g.time+=dt
- if(g.phase==='flight'){
- g.t+=dt
- if(!g.ball&&!g.collected&&g.path.leafAt!==null&&!g.leafSound&&g.t>=g.path.leafAt){g.leafSound=true;fx('leaf')}
- if(g.t>=g.path.t)land()
- }else if(g.phase==='result'){
- g.delay+=dt
- if(g.delay>=recovery(g)){
- if(!g.ball&&g.index===g.items.length-1){finish();return}
- nextShot(g);hud();return
- }}
- render(g)
+ const dt=Math.max(0,Math.min(.1,(now-last)/1000))
+ last=now
+ if(document.hidden)return
+ if(screen!=='game'){
+   menu3D(now/1000)
+   return
+ }
+ advance(g,dt,events)
+ if(screen==='game')render(g)
 }
 language()
 window.addEventListener('resize',()=>{landscape();if(screen==='pause')render(g)})

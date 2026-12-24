@@ -39,12 +39,13 @@ export function makeWater(W,depth,dusk,sunX){
  lake+=vec3(.035,.18,.18)*(1.-evening)*sin(3.14*d);
  lake*=.87+.066*f+.075*g+.055*ripples;
  vec3 col=mix(lake,mix(sky,refl.rgb,refl.a),.17+.24*depth01);
- float glare=1.-smoothstep(8.,128.+30.*g,abs(p.x-sunX));
- col+=vec3(1.,.72,.35)*glare*sun*(.23+1.4*smoothstep(1.35,2.38,f+g));
- col+=vec3(.72,.93,1.)*smoothstep(2.26,2.56,f+g)*(.95-.51*depth01);
- float path=1.-smoothstep(.0,.6,abs((p.x-sunX)*.001));
+ float sunDistance=abs(p.x-sunX),crest=f+g;
+ float glare=1.-smoothstep(8.,128.+30.*g,sunDistance);
+ col+=vec3(1.,.72,.35)*glare*sun*(.23+1.4*smoothstep(1.35,2.38,crest));
+ col+=vec3(.72,.93,1.)*smoothstep(2.26,2.56,crest)*(.95-.51*depth01);
+ float path=1.-smoothstep(.0,.6,sunDistance*.001);
  col+=vec3(1.,.84,.76)*(.094+.16*path)*smoothstep(.73,1.,depth01);
- float fleck=smoothstep(2.18,2.7,f+g+.34*ripples);
+ float fleck=smoothstep(2.18,2.7,crest+.34*ripples);
  col+=mix(vec3(.81,1.,1.),vec3(1.,.67,.31),evening)*fleck*(.58+path);
  col+=.013*p.z;
  gl_FragColor=vec4(col,1.);
@@ -59,7 +60,12 @@ export function makeWater(W,depth,dusk,sunX){
  water.onBeforeRender=function(renderer,scene,camera){
  const time=this.material.uniforms.t.value
  if(time-last<.049&&time>=last)return
- last=time;reflect.call(this,renderer,scene,camera)
+ last=time
+ // Only the camera changes for the nested reflection pass.
+ const update=scene.matrixWorldAutoUpdate
+ scene.matrixWorldAutoUpdate=false
+ try{reflect.call(this,renderer,scene,camera)}
+ finally{scene.matrixWorldAutoUpdate=update}
  }
  return water
 }

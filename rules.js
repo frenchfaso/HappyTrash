@@ -30,44 +30,6 @@ export function nextShot(g){
  g.loaded=g.time
  g.aim=[0,0]
 }
-export const point=(u,v,t)=>[180+u*6*t,375-v*6*t+350*t*t]
-export const top=([,y,,,amp=0],time)=>y+amp*Math.sin(time*2.7)
-export function obstacleAt(stage,x,y,time){
- return stage.blocks.find(b=>{
- const [left,,w,h,,type]=b,dx=x-left,dy=y-top(b,time)
- if(dx< -12||dx>w+12||dy< -13||dy>h+13)return false
- if(type==='board')return ((dx-w*.5)/(w*.5+14))**2+((dy-h*.5)/(h*.5+15))**2<=1
- if(type==='ring')return Math.hypot(dx-w/2,dy-h/2)<w*.52+13
- if(type==='kite')return Math.abs(dx-w*.5)/w+Math.abs(dy-h*.45)/h<.71
- if(type==='wind'||type==='sail')return dx<w*(.21+1.15*Math.max(.1,dy/h))+14
- return true
- })
-}
-export function collision(stage,x,y,time,lip){
- if(obstacleAt(stage,x,y,time))return -2
- for(let i=0;i<stage.xs.length;i++){
- const rim=lip-stage.lifts[i],dx=Math.abs(stage.xs[i]-x)
- if(dx<stage.w*.42&&y>=rim&&y<=rim+9)return i
- if(dx<stage.w*.36&&y>494-stage.w-stage.lifts[i]+9)return -3
- }
- if(y>495||x>1020)return -1
- return null
-}
-
-// One deterministic sweep for both the live preview and the actual throw.
-// The hit time is independent of the display refresh rate.
-export const releaseDelay=.12
-export function trace(stage,u,v,start,lip=494-stage.w){
- let leafAt=null
- for(let j=1;j<=528;j++){
- const t=j/240,[x,y]=point(u,v,t)
- if(leafAt===null&&Math.hypot(x-stage.leaf[0],y-stage.leaf[1])<33)leafAt=t
- const now=start+t+releaseDelay
- const hit=collision(stage,x,y,now,t*700>=v*6?lip:10000)
- if(hit!==null)return {hit,t,x,y,leafAt,block:hit===-2?obstacleAt(stage,x,y,now):null}
- }
- throw new Error('Unbounded shot')
-}
 export function scoreShot(game){
  const {hit,x,leafAt,block}=game.path
  // The beach ball can also knock down moving obstacles.

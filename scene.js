@@ -1,3 +1,4 @@
+import {makeInstances} from './instancing'
 import * as T from 'three'
 import {waterfront,tilt} from './waterfront'
 import {itemModel,binModel,obstacle,fork,platform} from './models'
@@ -6,7 +7,8 @@ import {trash,svg,grimace} from './art'
 import {rejection} from './rejection'
 import {batchModel} from './batching'
 import {makeEffects} from './effects'
-import {point,top,binX} from './rules'
+import {binX} from './rules'
+import {point,top,tensionAt,rebound,groundY} from './physics'
 const host=document.querySelector('#world'),canvas=document.createElement('canvas')
 const scene=new T.Scene(),camera=new T.PerspectiveCamera(28,1,2,9000)
 const gl=canvas.getContext('webgl2',{alpha:true,antialias:true})
@@ -44,11 +46,11 @@ const rays=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
 }))
 rays.frustumCulled=false;rays.renderOrder=-5;scene.add(rays)
 let lastSceneTime=0
-function environment(level,t){
+function environment(level){
  const now=performance.now()/1000
  clock+=Math.min(.1,now-lastSceneTime)
  lastSceneTime=now
- t=clock
+ const t=clock
  const id=level+':'+menuMode+':'+width+':'+height
  if(oldView!==id){
  scape?.dispose()
@@ -64,13 +66,17 @@ function environment(level,t){
  rays.material.uniforms.aspect.value=width/height
  scape.update(t)
 }
-const pool=new Map()
+const pool=new Map(),active=[]
+const instances=gl?makeInstances(scene,tilt):null
+const tip=new T.Vector3(),position=[0,0]
+const ids=new Map(trash.map((item,id)=>[item,id]))
 function mesh(shape,color){return new T.Mesh(shape,new T.MeshBasicMaterial({color}))}
 function use(id,make,x,y,z=0,scale=1){
  let o=pool.get(id)
  if(!o){o=make();if(o.isGroup)batchModel(o);pool.set(id,o);scene.add(o)
  if(!/^(dot|shadow|band)/.test(id))o.traverse(m=>{if(m.isMesh&&m.material.isMeshToonMaterial){m.castShadow=true;m.receiveShadow=true}})
  }
+ active.push(o)
  o.visible=true;o.position.set(x,-y,z);o.scale.setScalar(scale)
  return o
 }
@@ -80,20 +86,15 @@ function resize(){
  width=innerWidth/unit();height=innerHeight/unit();baseline=height*.824-494
  distance=Math.max(1240,height*1.75)
  camera.aspect=width/height;camera.fov=2*Math.atan(height/(2*distance))*180/Math.PI
+ camera.updateProjectionMatrix()
  renderer.setPixelRatio(Math.min(2,devicePixelRatio));renderer.setSize(innerWidth,innerHeight,false)
 }
 resize();addEventListener('resize',resize)
 function begin(x,y,zoom){
- pool.forEach(o=>o.visible=false)
- camera.position.set(x,-y,distance/zoom);camera.zoom=1;camera.updateProjectionMatrix()
-}
-function shadow(i,x,y,w){
- const o=use('shadow'+i,()=>new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
- transparent:true,depthWrite:false,
- vertexShader:`varying vec2 v; void main(){v=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
- fragmentShader:`varying vec2 v;void main(){float r=dot(v,v);float a=.31*exp(-3.9*r)+.39*exp(-11.*r);gl_FragColor=vec4(.065,.027,.099,a);}`
- })),x,menuMode?-shore.position.y-1:y-1,0)
- o.rotation.x=-Math.PI/2+tilt;o.scale.set(w*1.48,w*1.12,1)
+ for(const o of active)o.visible=false
+ active.length=0
+ instances.reset()
+ camera.position.set(x,-y,distance/zoom)
 }
 // The trajectory and collision plane are shared. Only the visible spin
 // and pitch depend on mass distribution and air resistance.
@@ -115,9 +116,9 @@ function bin(i,x,y,r,open=true,face=0){
  o.userData.lid.rotation.x=open?-.99:0
  return o
 }
-function menu3D(t){
+export function menu3D(t){
  if(!menuMode||!gl)return
- begin(500,height/2,1);environment(0,t);effects(null)
+ begin(500,height/2,1);environment(0);effects(null)
  for(let i=0;i<5;i++){
  const j=i-2,r=(i===2?1.06:.93)*Math.min(width/845,1.42,height/600)
  const x=500+j*110*r,y=height*.701-56*r
@@ -129,20 +130,17 @@ function menu3D(t){
  o.rotation.set(.065,-j*.125,j*-.032+(reduced.matches?0:Math.sin(t*1.6+i)*.015+hop*.08))
  o.userData.lid.rotation.x=-.28*hop-.56*spring
  o.userData.act(t,-j*.26+Math.sin(t*1.4-i*.2)*.42,Math.cos(t*1.9)*.3,0,hop,false,reduced.matches)
- shadow(i,x,y+58*r,(49-hop*6)*r)
+ instances.shadow(x,-shore.position.y,(49-hop*6)*r)
  }
  renderer.render(scene,camera)
 }
-function idle(now){if(menuMode)menu3D(now/1000);requestAnimationFrame(idle)}
-if(gl)requestAnimationFrame(idle)
 export function showScene(on){
  if(!gl){document.querySelector('#field').classList.add('flat');fallback.showScene(on);return}
  menuMode=!on;host.style.pointerEvents=on?'auto':'none';if(!on)menu3D(0)
 }
-function band(i,x1,y1,x2,y2,thickness,color,z){
- const o=use('band'+i,()=>mesh(new T.CylinderGeometry(1,1,1,12),color),(x1+x2)/2,(y1+y2)/2,z)
- o.scale.set(thickness,Math.hypot(x2-x1,y2-y1),thickness)
- o.rotation.z=Math.atan2(x2-x1,y2-y1)
+function elastic(x1,y1,x2,y2,thickness){
+ instances.band(x1,y1,x2,y2,thickness+1,0x2d1d23,-12)
+ instances.band(x1,y1-1,x2,y2-1,thickness*.65,0xff8851,-9)
 }
 const effects=gl?makeEffects(scene):null
 const clamp=n=>Math.min(1,Math.max(0,n))
@@ -152,17 +150,17 @@ export function render(g){
  if(!gl)return fallback.render(g)
  const {stage:s,aim:[u,v],time,phase,t}=g
  const flight=phase==='flight',result=phase==='result',released=(flight||result)&&t>=0
- const pull=flight?1-Math.pow(Math.min(1,1+t/.12),2):result?0:1
+ const pull=flight?tensionAt(t):result?0:1
  const snap=released?Math.sin(t*50)*Math.exp(-t*9):0
  const tension=Math.min(1,Math.hypot(u,v)/145)
  const ax=180-u*pull+snap*36*tension,ay=375+v*pull-snap*22*tension
- const [x,y]=released?point(u,v,t):[ax,ay]
+ if(released)point(u,v,t,position)
+ const x=released?position[0]:ax,y=released?position[1]:ay
  const follow=released&&!reduced.matches?ease(t/.45)*(result?1-ease((g.delay-.12)/.65):1):0
  const z=1+.23*follow
  begin(446+114*Math.tanh((x-500)/240)*follow,height/2-baseline+51*Math.tanh((y-300)/150)*follow,z)
- environment(g.level,g.time)
- const r=s.w/110,lip=494-s.w
- g.lip=lip
+ environment(g.level)
+ const r=s.w/110,lip=groundY-s.w
  for(const b of s.blocks){
  const type=b[5]
  const o=use('prop'+b[0],()=>obstacle(type,b[2],b[3]),b[0]+b[2]/2,top(b,time)+b[3]/2)
@@ -170,7 +168,7 @@ export function render(g){
  const breeze=reduced.matches?0:Math.sin(time*3)
  o.rotation.set(.05+(kite?.125*breeze:0),-.13+(kite?.2*Math.cos(time*2.7):type==='sail'?.044*breeze:0),kite?.145*breeze:type==='ring'?time*.7:0)
  if(kite)o.userData.tail.rotation.z=.31*breeze-.09*Math.sin(time*5.4)
- if(b[1]+b[3]===494)shadow('prop'+b[0],b[0]+b[2]/2,494,b[2]*.55)
+ if(b[1]+b[3]===494)instances.shadow(b[0]+b[2]/2,494,b[2]*.55)
  }
  const reject=rejection(g,reduced.matches)
  s.xs.forEach((_,i)=>{
@@ -184,9 +182,9 @@ export function render(g){
  const lift=s.lifts[i],base=494-lift
  if(lift){
  use('deck'+g.level+':'+i,()=>platform(s.w*.96,lift,g.level+i),bx,494)
- shadow('deck'+i,bx,494,s.w*.56)
+ instances.shadow(bx,494,s.w*.56)
  }
- shadow(i,bx,base,s.w*(.49-.08*jump))
+ instances.shadow(bx,base,s.w*(.49-.08*jump))
  const o=bin(i,bx,base-r*55-jump*16,r,true,reaction?.face)
  const chew=win?ease(g.delay/.12)*(1-ease((g.delay-.16)/.23)):0
  const settle=win?Math.max(0,g.delay-.545):0
@@ -199,36 +197,35 @@ export function render(g){
  o.scale.x*=1+squish;o.scale.y*=1-squish
  o.position.y-=squish*55*r
  })
- shadow('s',180,494,40)
+ instances.shadow(180,494,40)
  const f=use('fork',fork,180,376,0)
  f.rotation.y=-.09
  for(const k of [-1,1]){
  const arm=f.getObjectByName(k<0?'port':'starboard')
  arm.rotation.z=pull*tension*(.12+k*.06)-.18*snap
- const tip=arm.localToWorld(new T.Vector3(k*39,57,13))
+ arm.localToWorld(tip.set(k*39,57,13))
  const bx=tip.x,by=-tip.y
  const thick=4.2-tension*pull*1.9
  const wobble=snap*(8+3*k)+1.2*Math.sin(Math.PI*pull)
  const midX=(ax+bx)*.5,midY=(ay+by)*.5+wobble
- for(const [offset,startX,startY,endX,endY] of [[0,bx,by,midX,midY],[36,midX,midY,ax,ay]]){
- band(k+offset,startX,startY,endX,endY,thick+1,0x2d1d23,-12)
- band(k+offset+4,startX,startY-1,endX,endY-1,thick*.65,0xff8851,-9)
- }
+ elastic(bx,by,midX,midY,thick)
+ elastic(midX,midY,ax,ay,thick)
  }
  const pouch=use('pouch',()=>mesh(new T.SphereGeometry(1,14,10),0x542a22),ax,ay+10,-12)
  pouch.scale.set(15,9,5);pouch.rotation.z=snap
  if(released&&t<.35)for(let i=0;i<9;i++){
  const a=i*.698,dist=25+t*158
- band(i+12,180+Math.cos(a)*dist,375+Math.sin(a)*dist,180+Math.cos(a)*(dist+17),375+Math.sin(a)*(dist+17),2*(1-t/.35),0xffec72,45)
+ instances.band(180+Math.cos(a)*dist,375+Math.sin(a)*dist,180+Math.cos(a)*(dist+17),375+Math.sin(a)*(dist+17),2*(1-t/.35),0xffec72,45)
  }
  const waitingScale=1.51,front=85,spacing=93
- const itemId=g.ball?-1:trash.indexOf(g.items[g.index])
+ const itemId=g.ball?-1:ids.get(g.items[g.index])
  const into=result&&g.hit>=0
  const enter=result?ease(g.delay/(into?.2:.48)):0
  const load=phase==='aim'&&g.loaded>0&&!g.ball&&!u&&!v&&!reduced.matches?ease((time-g.loaded)/.29):1
  if(enter<1){
- const px=into?x+(s.xs[g.hit]-x)*enter:result?x-55*enter:front+(x-front)*load
- const py=into?y+18*enter:result?y-47*Math.sin(enter*Math.PI):454+(y-454)*load-39*Math.sin(load*Math.PI)
+ const bounce=result&&!into?rebound(g.path,u,v,g.delay,g.ball):null
+ const px=into?x+(s.xs[g.hit]-x)*enter:bounce?bounce.x:front+(x-front)*load
+ const py=into?y+18*enter:bounce?bounce.y:454+(y-454)*load-39*Math.sin(load*Math.PI)
  const scale=into?1-enter:1-ease((enter-.5)*2)
  const obj=use('item'+itemId,()=>itemModel(itemId),px,py,0,waitingScale*scale)
  const age=released?t:0,light=fluttering.has(itemId)
@@ -240,7 +237,7 @@ export function render(g){
  obj.rotation.set(pitch,yaw,-.28+bob*.68-age*spin-enter*2+.55*Math.sin(load*Math.PI))
  const stretch=1+(light?.11:.056)*tension*pull
  obj.scale.y*=stretch;obj.scale.x/=Math.sqrt(stretch)
- if(released&&y<490&&x<995)shadow('air',px,494,Math.max(9,34-(494-y)*.062))
+ if(released&&y<490&&x<995)instances.shadow(px,494,Math.max(9,34-(494-y)*.062))
  }
  if(reject?.item){
  const p=reject.item
@@ -251,17 +248,17 @@ export function render(g){
  }
  const offset=g.ball?0:1
  for(let i=1;i<=Math.min(3,g.items.length-g.index-offset);i++){
- const id=trash.indexOf(g.items[g.index+i-1+offset])
+ const id=ids.get(g.items[g.index+i-1+offset])
  // Make room for a deep pull without changing the apparent item size.
  const retreat=phase==='aim'?ease((v-12)/42)*Math.min(u+12,125):0
  const qx=front-spacing*(i-load)-retreat
- const obj=use('queue'+id,()=>itemModel(id),qx,454,0,waitingScale)
+ const obj=use('item'+id,()=>itemModel(id),qx,454,0,waitingScale)
  obj.rotation.set(id===10?.85:.22,-.4,-.23)
  if(obj.userData.rest===undefined)obj.userData.rest=new T.Box3().setFromObject(obj,true).min.y-obj.position.y
  const hop=Math.sin(Math.PI*load)
  obj.position.y=-494-obj.userData.rest-1+hop*(10-1.6*i)
  obj.rotation.z+=.13*hop
- shadow('q'+i,qx,494,37-6*hop)
+ instances.shadow(qx,494,37-6*hop)
  }
  effects(g,reject)
  renderer.render(scene,camera)

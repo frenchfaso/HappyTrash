@@ -41,4 +41,13 @@ Sul Mac usa `npm run lan` e apri su iPad l’indirizzo indicato, con entrambi i 
 
 Usa Node 22.12+ e npm. Esegui `npm ci` e `npm run dev`. Con `npm test` controlli la raggiungibilità di bersagli e bonus con gli ostacoli presenti, il punteggio, le sequenze di rifiuti e la costruzione dei modelli. Con `npm run build` generi sia la cartella statica dist sia il file autonomo HappyTrash.html con le licenze di Three.js, Lilita One e Nunito.
 
-La simulazione su XY mantiene Z costante. Anteprima e lancio condividono il calcolo della traiettoria a 240 passi al secondo. Three.js gestisce camera prospettica, materiali toon e scena 3D. Il gioco rispetta la preferenza di sistema per la riduzione del movimento della camera.
+La simulazione su XY mantiene Z costante. Anteprima e lancio condividono la stessa parabola. Il gioco calcola direttamente l’istante di contatto con il terreno e i bidoni. Per foglie e ostacoli campiona solo il tratto vicino all’oggetto a 240 passi al secondo, poi affina il primo contatto per bisezione. I rimbalzi successivi sono visivi e non assegnano altri punti. Three.js gestisce camera prospettica, materiali toon e scena 3D. Il gioco rispetta la preferenza di sistema per la riduzione del movimento della camera.
+
+## Confronto delle prestazioni
+
+I confronti richiedono il commit locale originale `ca8e08d`. Non cambiano il branch attivo o i salvataggi.
+
+- `npm run bench` confronta il tempo per 103.180 traiettorie, con due prove di riscaldamento e la mediana delle cinque successive.
+- `npm run bench:render` prepara le due versioni per il confronto grafico. Esegui `npm run dev` e apri `/tools/compare.html` sul server Vite. Ricarica dopo un cambio di dimensioni. Sotto i 1000 pixel di larghezza la densità di rendering è 2, altrimenti 1. Ripeti la preparazione se modifichi i sorgenti.
+
+Il test grafico riproduce gli stessi 72 fotogrammi nei livelli 3 e 5. Mostra le mediane del tempo di invio dei comandi e dell’intervallo tra fotogrammi, le medie delle chiamate e dei triangoli, i MiB dei buffer geometrici visibili e lo scarto assoluto medio RGBA dell’ultimo fotogramma WebGL. I MiB escludono texture e render target. La colonna `burst ms` misura il tempo per fotogramma in cinque serie da 12 render con lettura finale dalla GPU. Questo dato varia con il carico della macchina. La simulazione dello schermo mobile usa la GPU del computer.
