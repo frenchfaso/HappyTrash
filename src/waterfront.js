@@ -3,6 +3,7 @@ import {ridgeMaterial,cumulus,breeze,lampGlow} from './atmosphere'
 import {batchModel} from './batching'
 import {ground} from './terrain'
 import {board} from './models'
+import {sunPosition} from './lake'
 import {makeWater} from './waves'
 import * as T from 'three'
 import {batch,cast,unlit} from './scenery'
@@ -296,27 +297,7 @@ function promenade(root,W,H,menu){
 }
 
 export const tilt=.22
-// Place the disc just beyond the actual skyline, so the ridge masks it
-// even while the camera follows the projectile.
-function sunset(root,peak,H,distance){
- const canvas=document.createElement('canvas')
- canvas.width=canvas.height=512
- const ctx=canvas.getContext('2d')
- const color=ctx.createRadialGradient(256,256,0,256,256,256)
- for(const [at,value] of [[0,'#ffffea'],[.249,'#fff7b2'],[.254,'#ffec89da'],[.41,'#ffd56a91'],[.73,'#ffb34143'],[1,'#ff954200']])color.addColorStop(at,value)
- ctx.fillStyle=color;ctx.fillRect(0,0,512,512)
- const map=new T.CanvasTexture(canvas)
- map.colorSpace=T.SRGBColorSpace
- const sun=new T.Sprite(new T.SpriteMaterial({map,depthWrite:false,fog:false}))
- const eye=new T.Vector3(500,H*.324,distance).applyAxisAngle(new T.Vector3(1,0,0),-tilt)
- sun.position.set(...peak).lerp(eye,-.065)
- sun.position.y-=H*.012
- const diameter=H*.55*eye.distanceTo(sun.position)/distance
- sun.scale.set(diameter,diameter,1)
- root.add(sun)
- return ()=>{map.dispose();sun.material.dispose()}
-}
-export function waterfront(parent,W,H,level,menu,distance){
+export function waterfront(parent,W,H,level,menu){
  const root=new T.Group();parent.add(root)
  const dusk=level===4,sin=Math.sin(tilt),depth=H*(menu?.17:.19)/sin
  const left=500-W/2,right=500+W/2,horizon=-depth
@@ -327,16 +308,13 @@ export function waterfront(parent,W,H,level,menu,distance){
  const back=-Math.max(92,.16*depth)
  const disposeGround=ground(root,W,H,level,back,quay,rand)
  quay.finish().receiveShadow=true
- // On wide phones the last bin reaches the lower ridge.
- const highSun=H<665
- const water=makeWater(W,depth,dusk,dusk?W*(highSun?.51:.45):gap-500)
+ const water=makeWater(W,depth,dusk,sunPosition(level,W/H).x)
  water.position.set(500,-14,horizon/2+40);root.add(water)
  // Each headland has its own skyline. Exposed rock faces tuck under a
  // band of trees, then fade towards the water as they recede into haze.
  const cliffs=ridgeMaterial(dusk,H),sky=cumulus(dusk),leaves=breeze(dusk,depth)
  const surfaces=[cliffs,sky,leaves]
  const coast=batch(root,cliffs)
- let disposeSun
  for(const side of [-1,1]){
  const edge=side<0?left-W*.32:right+W*.32,span=Math.abs(gap-edge)
  for(let layer=0;layer<3;layer++){
@@ -354,7 +332,6 @@ export function waterfront(parent,W,H,level,menu,distance){
  const high=height*base*(.94+.156*Math.sin(u*19+phase)+.055*Math.cos(u*44-phase)+rand()*.051)
  const cliff=.25+.115*Math.sin(u*23+phase)+rand()*.064
  const pts=[[x,-28,z+18],[x+ridgeBend+side*(rand()-.45)*39,high*cliff-12,z+11],[x+ridgeBend*.55+side*(rand()-.56)*27,high*.68-13,z-8],[x,high-14,z-25]]
- if(dusk&&side===1&&layer===(highSun?1:0)&&j===(highSun?24:25))disposeSun=sunset(root,pts[3],H,distance)
  if(prev){
  const haze=.05+u*u*(layer===0?.65:.28)
  const stripe=Math.sin(j*.83+phase)+rand()*.45
@@ -584,6 +561,6 @@ export function waterfront(parent,W,H,level,menu,distance){
  }
  flock.instanceMatrix.needsUpdate=true
  },
- dispose(){surfaces.forEach(m=>m.dispose());disposeSun?.();disposeGround();root.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(!o.isSprite)o.geometry?.dispose()});water.dispose();parent.remove(root)}
+ dispose(){surfaces.forEach(m=>m.dispose());disposeGround();root.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(!o.isSprite)o.geometry?.dispose()});water.dispose();parent.remove(root)}
  }
 }

@@ -1,3 +1,12 @@
+// The camera tracks by translation only. A light at infinity keeps the
+// same viewport coordinates even during the dolly towards a throw.
+export function sunPosition(view,aspect){
+ if(view===4){
+  const wide=Math.max(0,Math.min(1,(aspect-1.6)/.4))
+  return {x:.825+.055*wide,y:.39-.07*wide,radius:.069}
+ }
+ return {x:[.5,.57,.42,.635][view],y:[.37,.178,.153,.19][view],radius:view ? .046 : 0}
+}
 let view=0
 export function landscape(level){
  if(typeof level==='number')view=level
@@ -9,6 +18,7 @@ export function landscape(level){
 function drawLake(view,webgl){
  const skies=[['#0096f8','#64dcff','#ffefbc'],['#3098fc','#78ddff','#fffbd9'],['#26bde8','#85ebff','#fffbd0'],['#497ae5','#9cd9ff','#ffe6ab'],['#8052be','#ff987e','#ffdf82']]
  const waters=[['#1b9ed7','#20d7e5','#97f5de'],['#197cc3','#18c2cd','#61edcf'],['#1489cc','#2dc6d2','#89eac6'],['#276eb5','#37bfc8','#80e5d8'],['#ce7190','#764e9d','#433c79']]
+ const sun=sunPosition(view,innerWidth/innerHeight)
  const gap=[.5,.57,.42,.55,.49][view]
 
  const canvas=document.querySelector('#lake'),c=canvas.getContext('2d'), W=1000*innerWidth/innerHeight,d=Math.min(2,devicePixelRatio)*innerHeight/1000
@@ -27,10 +37,14 @@ function drawLake(view,webgl){
  rect(0,0,W,620,glow)
  if(!webgl)for(let i=0;i<24;i++){
  let a=i*Math.PI/12+view*.013;poly('#ffffff14',W/2,360,W/2+2000*Math.cos(a),360+2000*Math.sin(a),W/2+2000*Math.cos(a+.12),360+2000*Math.sin(a+.12))}
- if(view&&!(view===4&&webgl)){
- let sx=(view===4?.87:gap)*W,sy=[0,178,153,290,458][view],radius=view===4?78:46
- for(let k=4;k>0;k--)oval(sx,sy,radius+k*20,radius+k*20,'#fff6b617')
- oval(sx,sy,radius,radius,'#fffbd1')
+ const sx=W*sun.x,sy=1000*sun.y,radius=1000*sun.radius
+ if(radius){
+ const halo=c.createRadialGradient(sx,sy,0,sx,sy,radius*4)
+ const warmth=view===4?['#ffec89da','#ffd56a91','#ffb34143','#ff954200']:['#fffad1b0','#fffbd96b','#fffde525','#fffde500']
+ halo.addColorStop(0,'#ffffea')
+ halo.addColorStop(.249,'#fffbd1')
+ warmth.forEach((color,i)=>halo.addColorStop([.254,.41,.73,1][i],color))
+ rect(sx-radius*4,sy-radius*4,radius*8,radius*8,halo)
  }
  if(webgl){
  rect(0,600,W,400,skies[view][2]);return
@@ -86,7 +100,7 @@ function drawLake(view,webgl){
  rect(0,604,W,239,grad(604,808,...waters[view]))
  for(let i=0;i<350;i++)oval(W*r(),609+180*r(),r()*39,r()*3,'#ffffff55')
  rect(0,604,W,2,'#fff9')
- if(view===4||view===3)for(let j=0;j<88;j++)oval((view===4?.87:gap)*W+(r()-.5)*(100+j*3),607+j*2,r()*68,2.4,'#ffec8c75')
+ for(let j=0;j<88;j++)oval(sx+(r()-.5)*(100+j*3),607+j*2,r()*68,2.4,view===4?'#ffec8c75':'#fffad83d')
  for(let [x,y,s] of [
  [[.18,695,1],[.82,665,.72],[.73,644,.37]],
  [[.71,680,.66],[.82,653,.43]],

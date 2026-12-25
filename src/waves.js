@@ -3,28 +3,31 @@ import {Reflector} from 'three/examples/jsm/objects/Reflector.js'
 export function makeWater(W,depth,dusk,sunX){
  const shader={
  name:'Garda',
- uniforms:{tDiffuse:{value:null},textureMatrix:{value:null},color:{value:null},t:{value:0},sunX:{value:sunX},
+ uniforms:{tDiffuse:{value:null},textureMatrix:{value:null},color:{value:null},t:{value:0},sunPath:{value:new T.Vector2(2*sunX-1,W*.5)},
  nearC:{value:new T.Color(dusk?0x49367f:0x0ae7c8)},farC:{value:new T.Color(dusk?0xe88380:0x006cc4)},sun:{value:dusk?1:.32}},
  vertexShader:`
  uniform mat4 textureMatrix;
  uniform float t;
+ uniform vec2 sunPath;
  varying vec4 mirror;
  varying vec3 p;
- varying float depth01;
+ varying float depth01,sunOffset;
  void main(){
  p=position;
  depth01=uv.y;
  p.z=1.65*sin(.041*p.x+.085*p.y+t*1.9)+1.2*sin(.11*p.y-.02*p.x-t*1.6)+.67*sin(.065*p.x+.157*p.y+t*2.9);
  mirror=textureMatrix*vec4(position,1.);
  gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
+ // Offset from the sun in clip space. Keep the wave pattern in lake space.
+ sunOffset=(gl_Position.x-sunPath.x*gl_Position.w)*sunPath.y;
  }`,
  fragmentShader:`
  uniform sampler2D tDiffuse;
  uniform vec3 nearC,farC;
- uniform float t,sunX,sun;
+ uniform float t,sun;
  varying vec4 mirror;
  varying vec3 p;
- varying float depth01;
+ varying float depth01,sunOffset;
  void main(){
  float f=sin(p.x*.044+p.y*.24+t*2.14+sin(p.x*.036-t));
  float g=sin(p.y*.38-p.x*.023-t*2.3)+sin(p.y*.19+t*1.55+p.x*.065);
@@ -39,9 +42,10 @@ export function makeWater(W,depth,dusk,sunX){
  lake+=vec3(.035,.18,.18)*(1.-evening)*sin(3.14*d);
  lake*=.87+.066*f+.075*g+.055*ripples;
  vec3 col=mix(lake,mix(sky,refl.rgb,refl.a),.17+.24*depth01);
- float sunDistance=abs(p.x-sunX),crest=f+g;
- float glare=1.-smoothstep(8.,128.+30.*g,sunDistance);
- col+=vec3(1.,.72,.35)*glare*sun*(.23+1.4*smoothstep(1.35,2.38,crest));
+ float sunDistance=abs(sunOffset)*gl_FragCoord.w,crest=f+g;
+ float glare=1.-smoothstep(6.,(105.+22.*g)*(1.-.38*depth01),sunDistance);
+ vec3 sunlight=mix(vec3(1.,.97,.78),vec3(1.,.72,.35),evening);
+ col+=sunlight*glare*sun*(.27+1.65*smoothstep(1.15,2.38,crest));
  col+=vec3(.72,.93,1.)*smoothstep(2.26,2.56,crest)*(.95-.51*depth01);
  float path=1.-smoothstep(.0,.6,sunDistance*.001);
  col+=vec3(1.,.84,.76)*(.094+.16*path)*smoothstep(.73,1.,depth01);

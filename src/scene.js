@@ -59,7 +59,7 @@ function environment(level){
  scape?.dispose()
  shore.position.x=menuMode?0:-54
  shore.position.y=menuMode?-height*.701:-494
- scape=waterfront(shore,width,height,level,menuMode,distance)
+ scape=waterfront(shore,width,height,level,menuMode)
  oldView=id
  key.color.setHex(level===4?0xffbe80:0xfff3d9)
  key.position.x=level===4?1210:-210
