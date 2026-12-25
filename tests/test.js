@@ -16,7 +16,8 @@ import {tabletScale} from '../src/render-scale.js'
 import {createPlayer,sampleRate} from '../src/midi-engine.js'
 import {BasicMIDI,SoundBankLoader} from 'spessasynth_core'
 import {makeGulls} from '../src/gulls.js'
-import {Group,BoxGeometry,Raycaster,Vector3} from 'three'
+import {passerby} from '../src/visitors.js'
+import {Box3,Group,BoxGeometry,Raycaster,Vector3} from 'three'
 import {rejection,spitAt} from '../src/rejection.js'
 
 assert.equal(tabletScale(1024,682,2,false),null)
@@ -400,3 +401,23 @@ console.log('Five distinct soundscapes, rapid level changes and effects controls
  }
 }
 console.log('Gull landing, flyby, startle, direct hit and perch removal verified.')
+
+// Sample a full stride. The ankle must stay attached to the foot even
+// at maximum leg extension, with each sole reaching but never sinking into the path.
+for(const running of [true,false]){
+ const {person,stride,limbs}=passerby(running)
+ const ankle=new Vector3(),box=new Box3(),contacts=[0,0]
+ for(let frame=0;frame<180;frame++){
+  stride(frame/180,running?114:69)
+  person.updateMatrixWorld()
+  limbs.forEach(({lower,foot},i)=>{
+   ankle.set(0,-21,0).applyMatrix4(lower.matrixWorld)
+   assert.ok(ankle.distanceTo(foot.position)<.001)
+   const floor=box.setFromObject(foot,true).min.y
+   assert.ok(floor>-.001)
+   if(floor<.001)contacts[i]++
+  })
+ }
+ assert.ok(contacts.every(n=>n>45&&n<100))
+}
+console.log('Runner and surfer ankle alignment and foot contacts verified.')

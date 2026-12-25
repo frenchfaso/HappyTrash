@@ -291,7 +291,7 @@ function land(){
  }
  feedback()
 }
-const events={land,finish,gelato:()=>fx('gelato'),ready:()=>hud(false,false)}
+const events={land,finish,gelato:(_,order)=>fx('gelato',order),spit:()=>fx('spit'),ready:()=>hud(false,false)}
 function tick(now){
  requestAnimationFrame(tick)
  if(document.hidden||portrait.matches){last=now;return}

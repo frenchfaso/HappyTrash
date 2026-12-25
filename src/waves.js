@@ -47,6 +47,11 @@ export function makeWater(W,depth,dusk,sunX){
  col+=vec3(1.,.84,.76)*(.094+.16*path)*smoothstep(.73,1.,depth01);
  float fleck=smoothstep(2.18,2.7,crest+.34*ripples);
  col+=mix(vec3(.81,1.,1.),vec3(1.,.67,.31),evening)*fleck*(.58+path);
+ // Broken, sunlit wavelets and a cooler fringe at the foot of the cliffs.
+ float caustic=smoothstep(.84,1.,ripples)*smoothstep(.26,1.,f);
+ col+=mix(vec3(.21,.56,.47),vec3(.61,.26,.12),evening)*caustic*(1.-d)*.52;
+ float lightPath=glare*glare*smoothstep(.53,1.4,g+.42*f);
+ col+=vec3(1.,.79,.49)*sun*lightPath*.68;
  col+=.013*p.z;
  gl_FragColor=vec4(col,1.);
  #include <colorspace_fragment>

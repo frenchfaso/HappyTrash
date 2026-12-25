@@ -1,6 +1,7 @@
 let view=0
 export function landscape(level){
  if(typeof level==='number')view=level
+ if(!innerHeight||!innerWidth)return
  const webgl=document.querySelector('#field').classList.contains('webgl')
  if(innerWidth<=innerHeight){drawLake(0,false);return}
  drawLake(view,webgl)

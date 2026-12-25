@@ -6,7 +6,7 @@ function gull(){
  const bird=new T.Group(),body=batch(bird,cast),face=batch(bird,cast)
  body.ball(white,0,13,0,15,9,8)
  body.ball(grey,-4,16,0,14,6,8.5)
- body.ball(white,-15,14,0,10,2,6)
+ for(let j=-2;j<=2;j++)body.ball(white,-17+Math.abs(j),14,2*j,9,1.4,1.64)
  face.ball(white,0,0,0,9,9,8)
  face.ball(red,10,-1,0,5.8,1.8,2.4)
  face.ball(0xb72d20,9,-2,0,4,.9,2)
@@ -20,11 +20,20 @@ function gull(){
   face.ball(white,3.6,2,k*8.2,.72,.72,.48)
   const wing=batch(bird,cast)
   wing.face(grey,-11,0,0,6,0,0,6,3,k*22,-11,0,0,6,3,k*22,-8,3,k*22)
-  wing.face(white,-8,3,k*22,6,3,k*22,-5,1,k*34)
-  wing.face(ink,-8,3,k*22,-5,1,k*34,-15,0,k*42)
+  const tip=batch(bird,cast)
+  tip.face(white,-8,0,0,6,0,0,-5,-2,k*12)
+  tip.face(ink,-8,0,0,-5,-2,k*12,-15,-3,k*20)
+  for(let j=0;j<4;j++){
+   const d=k*(19-2*j)
+   tip.face(j%2?ink:0x43506a,-7-j,-1,k*4,-14-2*j,-3,d,-9-j*2,-1,d-4*k)
+   wing.ball(white,-8,1,k*(5+4*j),6,1.6,2.7)
+  }
   const mesh=wing.finish()
   mesh.position.set(0,16,k*4)
-  wings.push(mesh)
+  const wrist=tip.finish()
+  mesh.add(wrist)
+  wrist.position.set(0,3,k*22)
+  wings.push({mesh,wrist,k})
  }
  body.finish()
  const head=face.finish()
@@ -32,10 +41,14 @@ function gull(){
  function pose(t,flap,startled){
   head.position.set(10,22+Math.sin(4*t)+3*startled,0)
   head.rotation.set(0,.62*Math.sin(2*t)*(1-flap),.16*Math.sin(5*t)+.5*startled)
-  for(const wing of wings){
-   wing.visible=flap>0
-   wing.scale.z=flap
-   wing.rotation.x=-Math.sign(wing.position.z)*(.25+.86*Math.sin(17*t))
+  const beat=17*t+.38*Math.sin(t*2.2)
+  const power=.23+.77*clamp(1.7*Math.sin(t*3.1)+.7+startled)
+  for(const {mesh,wrist,k} of wings){
+   mesh.visible=flap>0
+   mesh.scale.z=Math.max(.001,flap)
+   mesh.rotation.x=-k*(.29+.88*power*Math.sin(beat))
+   mesh.rotation.y=-k*(.34+.16*Math.cos(beat))
+   wrist.rotation.x=k*(.21+.53*power*Math.sin(beat+1.23))
   }
  }
  return {bird,pose}
@@ -85,14 +98,17 @@ export function makeGulls(scene,random=Math.random){
    bird.rotation.y=direction>0?-.32:Math.PI+.32
   }
   if(!bird.visible)return
+  bird.scale.y=1
   let flap=1,tilt=0
   if(perch){
    const [left,top,w,h,,type]=perch
    const destX=left+w*(type==='sail'?.18:.5)
    const destY=top+(type==='post'?h*.01:type==='buoy'?h*.05-w*.21:0)
    const q=clamp((arrival-t)/2.6)
+   const settle=clamp((t-arrival)*4)
    bird.position.set(destX+(fromX-destX)*q**1.45,-destY+(destY-fromY)*q+42*Math.sin(q*Math.PI),0)
-   flap=clamp(q*9)
+   flap=clamp(q*6)+clamp(1-(departure-t)/.24)
+   bird.scale.y=1-.18*Math.sin(settle*Math.PI)
    tilt=-.21*Math.sin(q*Math.PI)
    if(!stage.blocks.includes(perch)||t>=departure)leave(t,t<departure)
   }

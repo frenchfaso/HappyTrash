@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {point,minPull} from './physics'
+import {point,minPull,power,gravity} from './physics'
 import {isPrecise} from './rules'
 import {prediction} from './simulation'
 import {batchModel} from './batching'
@@ -74,7 +74,16 @@ export function makeEffects(scene){
   const catching=!g.ball&&phase==='flight'&&t>=g.path.gelatoAt[i]
   token.visible=!(g.collected&(1<<i))&&!catching
   if(g.collected&(1<<i))continue
-  if(catching){bloom(lx,ly,t-g.path.gelatoAt[i],8);continue}
+  if(catching){
+   const age=t-g.path.gelatoAt[i]
+   bloom(lx,ly,age,8)
+   const pulse=age/.23
+   if(pulse<1)for(let k=0;k<6;k++){
+    const a=k*Math.PI/3+i*.8,r=23+27*pulse
+    fx(lx+r*Math.cos(a),ly+r*Math.sin(a),4*(1-pulse),0xfff9cb,4,-a,1.7)
+   }
+   continue
+  }
   token.position.set(lx,-ly+Math.sin(wave)*3,0)
   token.rotation.set(.08,Math.sin(time*2)*.44,Math.cos(wave)*.14)
   token.scale.setScalar(.94+Math.sin(wave)*.05)
@@ -106,7 +115,10 @@ export function makeEffects(scene){
  const dt=t-.043-.016*i
  if(dt<=0)break
  point(u,v,dt,sample)
- fx(sample[0],sample[1],8.7-i*.7,i%2?0xffffed:0xffe491,4)
+ const angle=Math.atan2(v*power-dt*gravity,u*power)
+ const size=8.7-i*.7
+ fx(sample[0],sample[1],size*(1.9-.085*i),i%2?0xffffed:0xffe491,4,angle,.49)
+ if(i%3===0)fx(sample[0],sample[1]+Math.sin(i*2)*11,size*.67,0xffee92,3,t*8+i)
  }}
  if(phase==='result'){
  const {x,y}=g.path

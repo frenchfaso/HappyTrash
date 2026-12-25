@@ -1,3 +1,4 @@
+import {regatta} from './regatta'
 import {ridgeMaterial,cumulus,breeze,lampGlow} from './atmosphere'
 import {batchModel} from './batching'
 import {ground} from './terrain'
@@ -8,37 +9,6 @@ import {batch,cast,unlit} from './scenery'
 import {passerby,kitesurfer} from './visitors'
 
 const white=0xfffce9,navy=0x143551,red=0xff442a,teal=0x13d5c6,yellow=0xffc72b
-function sailor(type,i){
- const g=new T.Group(),{ball,face,pole,box,finish}=batch(g)
- const c=[red,teal,yellow,0xff7840,0x82e641][i%5]
- ball(type===0?navy:white,0,3,0,type?24:32,type?2.5:5,7)
- if(type===0){
- pole(navy,[0,3,0],[0,86,0],.9)
- face(white,-26,12,0,-2,83,0,-2,12,0)
- face(white,3,62,0,24,12,0,3,12,0)
- face(c,3,62,1,14,35,1,3,35,1)
- face(c,0,86,0,-16,82,0,0,78,0)
- }else{
- if(type>=2){box(navy,0,-3,0,2,20,3);ball(navy,0,-12,0,7,1,4)}
- pole(navy,[-12,5,0],[-13,17,0],2);pole(navy,[0,5,0],[-13,17,0],2)
- pole(navy,[-13,17,0],[-7,29,0],3.2);ball(0x513228,-6,34,0,3.8,4,4)
- pole(navy,[-8,28,2],[5,30,1],1.6)
- if(type===3){
- pole(navy,[-8,27,0],[-12,45,0],1.6)
- ball(c,-3,47,0,32,8,11)
- face(c,-34,47,0,-27,34,0,-6,49,6)
- face(c,27,47,0,21,34,0,3,47,8)
- pole(navy,[-30,45,6],[-4,53,8],2);pole(navy,[-4,53,8],[25,45,6],2)
- }else{
- pole(navy,[8,5,0],[-5,67,0],1.5)
- face(c,8,6,0,-5,67,0,29,22,0)
- face(white,1,36,1,13,44,1,18,37,1);face(white,1,36,1,18,37,1,3,28,1)
- pole(navy,[3,29,1],[29,22,1],.9)
- }
- }
- finish()
- return g
-}
 // The rider pushes down while straightening the legs. The board pitches
 // up during recovery. Feet remain on the deck throughout each stroke.
 function pumpFoil(root,W,depth,level){
@@ -146,6 +116,14 @@ function promenade(root,W,H,menu){
  }
  wheel.finish();wheels.push(hub)
  }
+ const crank=batch(bike,cast)
+ for(const k of [-1,1]){
+  crank.pole(0xcedfe9,[0,0,k*3],[k*8,0,k*3],1.15)
+  crank.pole(navy,[k*8,0,k*3],[k*8,0,k*7],1.14)
+  crank.ball(yellow,k*8,0,k*7,1.3,1.3,1.1)
+ }
+ const pedals=crank.finish()
+ pedals.position.y=17
  const pts=[[-25,17,0],[-10,40,0],[0,17,0],[18,37,0]]
  for(let [i,j] of [[0,1],[1,2],[0,2],[1,3],[2,3]])frame.pole(red,pts[i],pts[j],2.2)
  frame.pole(navy,[25,17,0],[14,50,0],2);frame.box(navy,-11,42,0,13,3,7)
@@ -159,7 +137,13 @@ function promenade(root,W,H,menu){
  frame.pole(0x38556a,[-25,15,2],[0,12,2],.54)
  frame.pole(0x38556a,[-25,19,2],[0,22,2],.54)
  frame.put(new T.TorusGeometry(5,1.25,8,20),navy,0,17,1)
+ frame.pole(navy,[16,44,0],[20,45,0],1.5)
  frame.ball(0xffe6a3,20,45,0,2.6,2.6,2)
+ frame.pole(white,[14,50,0],[23,51,0],1)
+ frame.pole(navy,[23,51,0],[18,46,0],1)
+ frame.put(new T.TorusGeometry(5,1,6,16),navy,-25,17,2)
+ frame.pole(navy,[10,26,0],[5,26,0],1)
+ frame.box(0x10cabc,10,32,0,3,2,3)
  frame.box(white,10,28,0,4,9,4)
  const head=batch(bike,cast)
  head.ball(0xffb478,3,7,0,9.3,10,9.2)
@@ -168,6 +152,11 @@ function promenade(root,W,H,menu){
  head.ball(0xffb000,2,14,0,12,6.6,10.8)
  head.ball(0xffcc14,2,16,0,11,5.5,10.5)
  head.ball(0xffda23,10,13,0,7,1.4,9)
+ for(const k of [-1,1]){
+  head.ball(navy,1,19,k*8,5.1,1.1,1.4)
+  head.ball(white,3,15,k*10.55,6,.7,.55)
+ }
+ head.ball(white,1,21,0,7,1.12,2.6)
  head.pole(0x74313a,[9,2,5],[11,2.7,3],.48)
  for(const k of [-1,1]){
  head.ball(0xffb98a,2,6,k*8.6,2.5,3,1.8)
@@ -188,27 +177,31 @@ function promenade(root,W,H,menu){
  for(let k of [-1,1]){
  frame.pole(0x00a8cb,[0,63,k*6],[7,53,k*7],3.7)
  frame.pole(0xffb47a,[7,53,k*7],[15,49,k*6],2.6)
- const thigh=batch(bike,cast),shin=batch(bike,cast)
+ const thigh=batch(bike,cast),shin=batch(bike,cast),shoe=batch(bike,cast)
  frame.ball(navy,15,50,k*6,3.2,2.4,2.8)
  frame.ball(0xf9b478,7,53,k*7,2.9,3,2.8)
  thigh.pole(navy,[0,0,0],[0,-19,0],3.7)
  thigh.pole(0x04cda8,[0,-14,0],[0,-17,0],3.95)
  thigh.ball(0xe99b70,0,-20,0,3.55,3.5,3.4)
  shin.pole(0xf3ae78,[0,0,0],[0,-19,0],2.6);shin.pole(white,[0,-11,0],[0,-18,0],2.96)
- shin.ball(0xfa3a23,2,-18,0,6.4,2.86,3.8)
- shin.ball(white,2,-20,0,6.6,1.25,3.9)
- shin.box(navy,1,-21,0,6,1,5)
- legs.push([thigh.finish(),shin.finish(),k])
+ shoe.ball(0xfa3a23,0,3,0,6.4,2.86,3.8)
+ shoe.ball(white,0,1.5,0,6.6,1.25,3.9)
+ shoe.box(navy,0,0,0,6,1,5)
+ shoe.pole(white,[-3,3,k*3.4],[2,4,k*3.4],.66)
+ legs.push([thigh.finish(),shin.finish(),shoe.finish(),k])
  }
  frame.finish()
  visit(bike,3,cycle/2,8,1,t=>{
  const roll=t*(W+340)/(8*17*bike.scale.x)
  const a=roll*.76
+ pedals.rotation.z=-a
  helmet.position.set(2,66+.68*Math.sin(2*a),0)
  helmet.rotation.set(.08*Math.cos(a),-.13+.17*Math.sin(t*2),-.09+.078*Math.sin(2*a+.35))
  wheels.forEach(w=>w.rotation.z=-roll)
- for(const [u,l,k] of legs){
- const x=k*8*Math.cos(a),y=17-k*8*Math.sin(a)
+ for(const [u,l,shoe,k] of legs){
+ shoe.position.set(k*8*Math.cos(a),17-k*8*Math.sin(a),k*5)
+ shoe.rotation.z=-.16+.2*k*Math.sin(a-.27)
+ const x=shoe.position.x-2,y=shoe.position.y+3
  const d=Math.hypot(x+10,y-43),bend=Math.acos(Math.min(1,d/39))
  const turn=Math.atan2(x+10,43-y)+bend
  u.position.set(-10,43,k*5);u.rotation.z=turn
@@ -224,50 +217,77 @@ function promenade(root,W,H,menu){
   t=>stride(t,(W+340)/(duration*person.scale.x)),running?-16:6,54)
  }
  function duck(swan,offset){
- const bird=new T.Group(),body=batch(bird,cast)
+ const bird=new T.Group(),breast=new T.Group(),wings=[]
+ bird.add(breast)
+ const body=batch(breast,cast)
  const young=offset>0
  const feather=swan?white:young?0xffbe24:0xb76a34,head=swan?white:young?0xffdd42:0x006f52
- body.ball(feather,0,15,0,16,10,9)
+ body.loft(feather,[[-19,0,0,-4],[-14,5,5,-2],[-7,9,8],[1,10.4,10],[9,9,8],[15,5,5],[17,0,0]],0,15,0,-Math.PI/2)
  body.ball(swan?white:0xffe3a8,2,12,0,14,6,9)
  for(const k of [-1,1]){
- body.ball(swan?0xe8edfa:young?0xffa915:0x5c4234,-4,16,k*6,12,6,4)
- for(let j=0;j<3;j++)body.ball(swan?white:young?0xffce36:j===1?0x285393:0xb09976,-8+j*4,15+j,k*9,5,2.5,1.7)
+ const wing=batch(breast,cast)
+ const covert=swan?0xeaf0ff:young?0xffbe27:0x684636
+ wing.ball(covert,-6,-2,0,12,6,3.4)
+ for(let j=0;j<5;j++){
+  const color=swan?(j%2?white:0xd9e4fa):young?0xffdc5d:[navy,white,0x2359a0,0x255bb9,0xa27b59][j]
+  wing.ball(color,-14+j*3,-2-j*.65,k*2,6-j*.55,2.6,1.46)
  }
- body.ball(feather,-14,19,0,7.5,3.1,4.7)
+ wing.ball(covert,-4,0,k*2,9,4,1.9)
+ const folded=wing.finish()
+ folded.position.set(3,18,k*7)
+ wings.push(folded)
+ }
+ for(let i=-1;i<=1;i++)body.ball(feather,-15,19+i,3*i,8,2.4,2.7)
  if(swan){
  const neck=new T.CatmullRomCurve3([[9,18,0],[15,25,0],[11,35,0],[16,47,0]].map(p=>new T.Vector3(...p)))
  body.put(new T.TubeGeometry(neck,16,4,10),white,0,0,0)
  }else if(!young)body.ball(white,10,21,0,7,3,7)
  const y=swan?47:27,x=swan?17:11
- const face=batch(bird,cast)
- face.ball(head,0,0,0,8,8,8)
+ const face=batch(breast,cast)
+ face.ball(head,0,0,0,young?9.6:8,young?9.3:8,8)
  face.ball(0xea6416,9,-3,0,7,1.6,4)
  face.ball(0xffab0e,9,-1.7,0,7,1.72,4.2)
  if(swan)face.ball(navy,7,.4,0,2,2.6,4.6)
  else face.ball(young?0xffc72b:0x15774c,-2,7,0,3.7,2.6,2)
  for(let k of [-1,1]){
+ face.ball(navy,9,.08,k*2,.76,.39,.62)
+ if(swan)face.ball(navy,5,1,k*5.5,3.4,1.85,1.52)
+ if(young)face.ball(0xff973b,3,-2,k*7.45,2,1.25,.84)
  face.ball(white,3,1.4,k*6.4,2.65,3,1.88)
  face.ball(navy,3.6,1.6,k*7.7,1.78,2.32,1.2)
  face.ball(white,4.3,2.6,k*8.72,.68,.68,.4)
  }
  const beak=face.finish()
- const torso=body.finish(),feet=[]
+ body.finish()
+ const feet=[]
  for(const k of [-1,1]){
  const foot=batch(bird,cast)
- foot.box(0xff8616,1,-4,0,2,8,2);foot.box(0xff9a0a,3,-8,0,9,2,4)
- const leg=foot.finish();leg.position.set(0,9,k*3);feet.push(leg)
+ const orange=swan?navy:0xff7d12
+ foot.pole(orange,[0,8,0],[-1,1,0],1.2)
+ foot.ball(orange,2,1,0,4.7,1.2,2.8)
+ for(let j=-1;j<=1;j++)foot.pole(orange,[-1,1,0],[7-Math.abs(j),1,j*2.9],.82)
+ const leg=foot.finish();leg.position.z=k*3.6;feet.push(leg)
  }
  bird.scale.setScalar(swan?1.43:offset?.60:.92)
- visit(bird,swan?61:12+offset*.62,cycle,swan?19:15,swan?1:-1,t=>{
- const a=t*(swan?7:young?15:11)+offset
- const glance=Math.sin(2.4*t+offset)
- beak.position.set(x+Math.sin(a)*.95,y+Math.abs(Math.sin(a))*1.55,0)
- beak.rotation.set(0,.27*glance,.095*Math.sin(a)-.34*Math.max(0,glance)**6)
- torso.position.y=Math.abs(Math.sin(a))*1.6;torso.rotation.z=Math.sin(a)*.045
+ const duration=swan?19:15
+ visit(bird,swan?61:12+offset*.62,cycle,duration,swan?1:-1,t=>{
+ const stride=swan?29:young?21:26
+ const phase=t*(W+340)/(duration*bird.scale.x*stride)+offset*.29
+ const a=phase*2*Math.PI
+ const glance=Math.sin(2.4*t+offset),ruffle=Math.max(0,Math.sin(t*1.77+offset))**12
+ const step=Math.sin(a)
+ beak.position.set(x+Math.sin(2*a+.4)*.85,y-.7*Math.cos(2*a),0)
+ beak.rotation.set(0,.35*glance,.095*Math.sin(2*a)-.39*Math.max(0,glance)**6)
+ breast.position.set(0,1.12*step*step,1.4*step)
+ breast.rotation.set(.095*step,.06*Math.cos(a),.04*Math.sin(2*a))
  feet.forEach((f,i)=>{
- const step=a+i*Math.PI
- f.rotation.z=Math.sin(step)*.52
- f.position.y=8.6+Math.max(0,Math.cos(step))*2.3
+  const p=(phase+i*.5)%1,u=Math.max(0,2*p-1)
+  f.position.x=stride*(.25-p+u*u*(3-2*u))
+  f.position.y=4.1*Math.sin(Math.PI*u)
+  f.rotation.z=-.29*Math.sin(Math.PI*2*u)
+  const wing=wings[i]
+  wing.rotation.x=(i?1:-1)*(.13+.32*ruffle)
+  wing.rotation.z=.12-.09*step-.39*ruffle
  })
  },swan?-14:15+offset*4,51)
  }
@@ -523,18 +543,8 @@ export function waterfront(parent,W,H,level,menu,distance){
  const traffic=promenade(root,W,H,menu)
  const kite=kitesurfer(root,W,depth,level)
  const pump=pumpFoil(root,W,depth,level)
- const fleet=[]
- for(let i=0;i<7;i++){
- const type=(i+level)%4,obj=sailor(type,i)
- const z=-depth*(.33+.083*i)
- obj.scale.setScalar((type?.8:.92)-i*.065)
- const wake=batch(obj,unlit)
- wake.face(0xbdf5ed,-15,-1,0,-64,-1,12,-24,-1,0)
- wake.face(0xd0fafa,-16,-1,0,-73,-1,-13,-25,-1,0)
- wake.finish();root.add(obj)
- fleet.push({obj,z,type,start:rand(),speed:(type?26:9)+rand()*12})
- }
- const clouds=[],birds=[]
+ const fleet=regatta(root,W,depth,level,rand)
+ const clouds=[]
  for(let i=0;i<5;i++){
  const cloud=new T.Group(),b=batch(cloud,sky)
  const tint=dusk?0xffc7ac:0xfffdf3,shade=dusk?0xf69993:0xceeffc
@@ -548,29 +558,32 @@ export function waterfront(parent,W,H,level,menu,distance){
  b.ball(tint,166,-4,0,22,6,8);cloud.scale.setScalar(.68+rand()*.53)
  b.finish();root.add(cloud);clouds.push(cloud)
  }
- for(let j=0;j<5;j++){
- const bird=new T.Group();root.add(bird)
- for(let k of [-1,1]){
- const wing=batch(bird,unlit)
- wing.face(0x395672,0,0,0,k*9,4,1,k*16,3,0);wing.face(0x395672,0,0,0,k*9,4,1,k*6,1,1);wing.finish()
- }
- birds.push(bird)
- }
+ // The distant flock shares a single wing geometry.
+ const blade=batch(new T.Group(),unlit)
+ blade.face(0x395672,0,0,0,9,4,1,16,3,0,0,0,0,9,4,1,6,1,1)
+ const flock=new T.InstancedMesh(blade.finish().geometry,unlit,10)
+ const wing=new T.Object3D()
+ flock.instanceMatrix.setUsage(T.DynamicDrawUsage)
+ flock.frustumCulled=false
+ root.add(flock)
  return {
  update(t){
  traffic(t);pump(t);kite(t);leaves.userData.timer.value=t
  water.material.uniforms.t.value=t
- fleet.forEach(({obj,z,type,start,speed},i)=>{
- const dir=i%2?-1:1
- obj.position.set(500+dir*(((start+t*speed/(W+190))%1)-.5)*(W+190),-13+(type>=2?8:1)+Math.sin(t*2+i)*1.6,z)
- obj.rotation.z=Math.sin(t*1.7+i)*.047;obj.rotation.y=dir<0?Math.PI:0
- })
+ fleet(t)
  clouds.forEach((o,i)=>o.position.set(left-200+((i*.227+level*.084+t*.003)%1)*(W+290),H*(.225+.077*(i%3)),-depth-100))
- birds.forEach((o,i)=>{
- o.position.set(left-130+((t*.021+level*.17+.21)%1)*(W+220)+i*28,H*(.197+Math.sin(i)*.041)+Math.sin(t+i)*6,horizon*.91)
- o.children.forEach((wing,k)=>wing.rotation.z=(k?1:-1)*Math.sin(t*6+i)*.4*Math.max(0,Math.sin(.96*t+i)))
- })
+ const lead=left-150+((t*.021+level*.17+.21)%1)*(W+270)
+ for(let i=0;i<5;i++){
+  wing.position.set(lead+i*28,H*(.197+Math.sin(i)*.041)+Math.sin(t+i)*6,horizon*.91)
+  const beat=Math.sin(t*6+i)*.4*Math.max(0,Math.sin(.96*t+i))
+  for(let k=0;k<2;k++){
+   wing.rotation.set(0,k?0:Math.PI,beat,'YXZ')
+   wing.updateMatrix()
+   flock.setMatrixAt(i*2+k,wing.matrix)
+  }
+ }
+ flock.instanceMatrix.needsUpdate=true
  },
- dispose(){surfaces.forEach(m=>m.dispose());disposeSun?.();disposeGround();root.traverse(o=>{if(!o.isSprite)o.geometry?.dispose()});water.dispose();parent.remove(root)}
+ dispose(){surfaces.forEach(m=>m.dispose());disposeSun?.();disposeGround();root.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(!o.isSprite)o.geometry?.dispose()});water.dispose();parent.remove(root)}
  }
 }
