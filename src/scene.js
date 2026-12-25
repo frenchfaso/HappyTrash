@@ -1,3 +1,4 @@
+import {makeGulls} from './gulls'
 import {makeInstances} from './instancing'
 import {tabletScale} from './render-scale'
 import * as T from 'three'
@@ -150,7 +151,7 @@ function bin(i,x,y,r,open=true,face=0){
 }
 export function menu3D(t,opening=false){
  if(!menuMode||!gl)return
- begin(500,height/2,1);environment(0);effects(null)
+ begin(500,height/2,1);environment(0);effects(null);gulls(null)
  for(let i=0;i<5;i++){
  const j=i-2,r=(i===2?1.06:.93)*Math.min(width/845,1.42,height/600)
  if(opening&&j===0)continue
@@ -176,6 +177,7 @@ function elastic(x1,y1,x2,y2,thickness){
  instances.band(x1,y1,x2,y2,thickness+1,0x2d1d23,-12)
  instances.band(x1,y1-1,x2,y2-1,thickness*.65,0xff8851,-9)
 }
+const gulls=gl?makeGulls(scene):null
 const effects=gl?makeEffects(scene):null
 const clamp=n=>Math.min(1,Math.max(0,n))
 const ease=x=>{const q=clamp(x);return q*q*(3-2*q)}
@@ -296,6 +298,7 @@ export function render(g){
  obj.rotation.z+=.13*hop
  instances.shadow(qx,494,37-6*hop)
  }
+ gulls(reduced.matches?null:g,width,released&&(!result||g.delay<.05)?g.path:null,x,y)
  effects(g,reject)
  renderer.render(scene,camera)
 }

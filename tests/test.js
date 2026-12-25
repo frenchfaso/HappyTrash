@@ -15,7 +15,8 @@ import {createAmbience} from '../src/ambience.js'
 import {tabletScale} from '../src/render-scale.js'
 import {createPlayer,sampleRate} from '../src/midi-engine.js'
 import {BasicMIDI,SoundBankLoader} from 'spessasynth_core'
-import {BoxGeometry,Raycaster,Vector3} from 'three'
+import {makeGulls} from '../src/gulls.js'
+import {Group,BoxGeometry,Raycaster,Vector3} from 'three'
 import {rejection,spitAt} from '../src/rejection.js'
 
 assert.equal(tabletScale(1024,682,2,false),null)
@@ -374,3 +375,27 @@ loads[3]();await pending
 assert.deepEqual(started,[1,2])
 assert.deepEqual(stopped,[1,2])
 console.log('Five distinct soundscapes, rapid level changes and effects controls verified.')
+
+// A gull crossing the play plane must never participate in scoring or physics.
+{
+ const scene=new Group(),update=makeGulls(scene,()=>.75)
+ const bird=scene.children[0]
+ const shot={}
+ for(const event of ['far','near','hit','removed']){
+  const stage={blocks:[...stages[10].blocks]}
+  const frame=(time,x,y)=>update({time,stage},1200,x===undefined?null:shot,x,y)
+  frame(0);frame(1.5);frame(4.5)
+  const {x,y}=bird.position
+  assert.ok(bird.visible&&x===336.5) // buoy, never the moving kite
+  if(event==='removed')stage.blocks.shift()
+  const shotY=-y-16-({far:105,near:57,hit:0,removed:200}[event])
+  frame(4.6,x-100,shotY);frame(4.65,x+100,shotY)
+  frame(4.9)
+  assert.equal(bird.position.y>y,event!=='far')
+  assert.equal(bird.rotation.z>Math.PI,event==='hit')
+  assert.equal(stage.blocks.length,event==='removed'?1:2)
+  update(null)
+  assert.equal(bird.visible,false)
+ }
+}
+console.log('Gull landing, flyby, startle, direct hit and perch removal verified.')
