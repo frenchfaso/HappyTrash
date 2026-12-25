@@ -2,7 +2,7 @@ import {createPlayer,sampleRate} from './midi-engine.js'
 import {StbVorbis} from 'stb-vorbis'
 import soundFont from '../assets/midi/Garda.sf3?url'
 
-const songs=import.meta.glob('./*.mid',{base:'../assets/midi',eager:true,query:'?inline',import:'default'})
+import menu from '../assets/midi/0.mid?inline'
 const lakes=import.meta.glob('./*.ogg',{base:'../assets/ambience',eager:true,query:'?url',import:'default'})
 
 async function bytes(url){
@@ -27,7 +27,7 @@ self.onmessage=async({data:{job,id,kind}})=>{
     if(kind==='lake')decoded=StbVorbis.decode(await bytes(lakes['./'+id+'.ogg']))
     else{
       play??=createPlayer(await bytes(soundFont))
-      decoded={channels:play(await bytes(songs['./'+id+'.mid'])),sampleRate}
+      decoded={channels:play(await bytes(menu)),sampleRate}
     }
     // A decoder may return silence instead of throwing on a bad bank.
     if(!decoded.channels[0].some(value=>Math.abs(value)>.001))throw Error('Silent audio buffer')

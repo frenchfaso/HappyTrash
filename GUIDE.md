@@ -10,6 +10,8 @@ From level 3, tap the beach ball or press B to swap it in or out. It can remove 
 
 Each correct throw earns 100 points. A precise hit adds 50. Consecutive hits add 25 more per throw, up to 100. Follow the arc of three gelato cones and hit the right bin. Collect one new cone for 200 bonus points, two in one throw for 500, or all three in one throw for 900. Taking all three separately earns 600. Miss and the cones come back. Win the level to save your best cone count. Both trash and the beach ball can knock down a kite.
 
+Music plays in menus, including pause, and on the results screen. During play you hear only the lakeside ambience and sound effects. Tap or click a perched gull to shoo it away without spending a shot.
+
 ## Check your version
 
 The small number at the bottom right of the main menu identifies the build running on your device, even offline. In `v1.0.0+42.1`, the part after `+` is the Pages workflow run and attempt. Compare the full number across devices. Local builds use `+dev`, `+local` or `+file`.
@@ -34,4 +36,4 @@ Run `npm run bench` to time trajectories across the current campaign. Run `npm r
 
 The waterfront, old harbor, surf beach, lawn and sunset pier draw on [Torbole](https://www.garda-see.com/it/localita/torbole-nago), [its harbor](https://www.gardatrentino.it/it/info/il-porticciolo-di-torbole-_13656) and [Al Cor](https://www.camping-al-cor.it/de).
 
-Sound generated the music and lakeside ambience. The six themes were transcribed to MIDI using Basic Pitch and onset analysis. [SpessaSynth Core](https://github.com/spessasus/spessasynth_core) renders them with instruments from [GeneralUser GS 2.0.3](https://github.com/mrbumpy409/GeneralUser-GS) by S. Christian Collins. The [SoundFont license](assets/midi/LICENSE.txt) explains the incomplete provenance of some samples.
+Sound generated the music and lakeside ambience. The menu theme was transcribed to MIDI using Basic Pitch and onset analysis. [SpessaSynth Core](https://github.com/spessasus/spessasynth_core) renders it with instruments from [GeneralUser GS 2.0.3](https://github.com/mrbumpy409/GeneralUser-GS) by S. Christian Collins. The [SoundFont license](assets/midi/LICENSE.txt) explains the incomplete provenance of some samples.

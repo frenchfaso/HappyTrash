@@ -69,7 +69,16 @@ export function makeGulls(scene,random=Math.random){
   alarm=panic
   perch=null
  }
- return function update(g,width,shot,x,y){
+ // Coordinates and padding use the same play plane as the projectile.
+ update.disturb=(g,x,y,padding)=>{
+  if(stage!==g.stage||!bird.visible||!perch||g.time<arrival)return false
+  const dx=x-bird.position.x,dy=y+bird.position.y+16
+  if((dx/(26+padding))**2+(dy/(19+padding))**2>1)return false
+  leave(g.time,true)
+  return true
+ }
+ return update
+ function update(g,width,shot,x,y){
   if(!g){
    bird.visible=false
    stage=null

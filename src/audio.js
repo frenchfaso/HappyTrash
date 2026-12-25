@@ -15,7 +15,7 @@ export function theme(id){
  queued=true
  queueMicrotask(()=>{
   queued=false
-  soundtrack(wanted,options.music)
+  soundtrack(wanted===0&&options.music)
   ambience(wanted,options.sound)
  })
 }
@@ -28,7 +28,7 @@ export function unlock(){
  const params=new URLSearchParams(location.search)
  const load=createLoader(ac,params.get('audio')==='compat')
  const output=params.has('meter')?musicMeter(ac):ac.destination
- soundtrack=createSoundtrack(ac,id=>load('music',id),output)
+ soundtrack=createSoundtrack(ac,()=>load('music',0),output)
  ambience=createAmbience(ac,id=>load('lake',id))
  document.addEventListener('visibilitychange',()=>document.hidden?ac.suspend():ac.resume())
  }

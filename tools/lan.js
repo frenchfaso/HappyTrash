@@ -27,7 +27,8 @@ const server=createServer(async(req,res)=>{
    return
   }
   if(clip){
-   const dir=clip[1]==='music'?'tools/.runs/lan-audio':'assets/ambience'
+   if(clip[1]==='music'&&clip[2]!=='0'){res.writeHead(404).end();return}
+  const dir=clip[1]==='music'?'tools/.runs/lan-audio':'assets/ambience'
    const data=await readFile(new URL('../'+dir+'/'+clip[2]+'.mp3',import.meta.url))
    res.writeHead(200,{'Content-Type':'audio/mpeg','Content-Length':data.length,'Cache-Control':'private, max-age=3600'})
    res.end(data)

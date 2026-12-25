@@ -178,6 +178,15 @@ function elastic(x1,y1,x2,y2,thickness){
  instances.band(x1,y1-1,x2,y2-1,thickness*.65,0xff8851,-9)
 }
 const gulls=gl?makeGulls(scene):null
+// The camera tracks a throw and zooms, so map the pointer back to z=0.
+export function disturbGull(g,e){
+ if(!gulls||reduced.matches)return false
+ const rect=canvas.getBoundingClientRect()
+ const scale=2*camera.position.z/(camera.projectionMatrix.elements[5]*rect.height)
+ const x=camera.position.x+(e.clientX-rect.left-rect.width/2)*scale
+ const y=-camera.position.y+(e.clientY-rect.top-rect.height/2)*scale
+ return gulls.disturb(g,x,y,(e.pointerType==='touch'?15:3)*scale)
+}
 const effects=gl?makeEffects(scene):null
 const clamp=n=>Math.min(1,Math.max(0,n))
 const ease=x=>{const q=clamp(x);return q*q*(3-2*q)}

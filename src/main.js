@@ -10,7 +10,7 @@ import {bin,trash,colors,beachBall,gelatoIcon} from './art'
 import {advance,launch} from './simulation'
 import {beginDrag,updateDrag,clampAim} from './aim'
 import {impactSpeed} from './physics'
-import {render,showScene,menu3D,sampleFrame} from './scene'
+import {disturbGull,render,showScene,menu3D,sampleFrame} from './scene'
 import {options,unlock,fx,theme,impact} from './audio'
 import {coneCount,gelatoPoints,sparePoints,spareBonus,canReachGoal,swapBall,canSwap,stages,deck,rating} from './rules'
 import {icon,btn,stars,route,guideHand} from './badges'
@@ -83,6 +83,7 @@ function home(){
 }
 function panel(key,title,body,buttons){
  screen=key
+ theme(0)
  ui.innerHTML=`<section class="veil ${key}"><div class="panel"><h1>${title}</h1>${body}<div class="row controls">${buttons}</div></div></section>`
  audioState()
 }
@@ -104,7 +105,6 @@ function levels(){
   showScene(false)
   fromPause=false
  }
- theme(0)
  panel('levels',tr('choose'),route(best,nextOpen(),canPlay),homeBtn()+tallies())
 }
 function chapter(scene){
@@ -167,7 +167,7 @@ function finish(){
 }
 function start(level,retry=false){
  const stage={...stages[level],blocks:[...stages[level].blocks]}
- landscape(stage.scene);theme(stage.scene+1)
+ landscape(stage.scene)
  const introduce=!best[level]&&stage.xs.length>(stages[level-1]?.xs.length??0)
  const items=retry?g.items:deck(stage,trash,introduce)
  g={stage,level,items,hasBall:stage.blocks.length>0,ball:false,ballUsed:false,index:0,hits:0,phase:'aim',time:0,t:0,aim:[0,0],points:0,streak:0,perfect:false,collected:0,loaded:0}
@@ -175,6 +175,7 @@ function start(level,retry=false){
 }
 function hud(intro=false,draw=true){
  screen='game'
+ theme(g.stage.scene+1)
  const item=g.items[g.index]
  ui.innerHTML=`<div class="bar gameBar">${btn('pause',tr('pause'),'pause','round')}
  <span class="hud target ${g.hits>=g.stage.goal?'met':!canReachGoal(g)?'short':''}" aria-label="${tr('hits')}">${icon('target')} <span id="hits">${target()}</span></span>
@@ -233,7 +234,9 @@ function fire(){
  fx('throw')
 }
 world.onpointerdown=e=>{
- if(screen!=='game'||g.phase!=='aim'||drag||e.button!==0)return
+ if(screen!=='game'||drag||e.button!==0)return
+ if(disturbGull(g,e))return
+ if(g.phase!=='aim')return
  unlock();fx('pull');drag=beginDrag(e,unit(),innerHeight);world.setPointerCapture(e.pointerId)
 }
 function aim(u,v){
