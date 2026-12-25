@@ -1,7 +1,7 @@
 // Render once and resume the menu loop where it left off. No source runs
 // during play, even if the worker finishes after the first level starts.
 export function createSoundtrack(context,load,output=context.destination){
- const volume=1.84*.43,fade=.055
+ const volume=2.02*.43,fade=.055
  let buffer,pending,active,enabled,offset=0
  function start(){
   const source=context.createBufferSource(),node=context.createGain()

@@ -324,7 +324,9 @@ const bank=SoundBankLoader.fromArrayBuffer(sf3)
  const midi=BasicMIDI.fromArrayBuffer(song.slice(0))
  assert.ok(Math.abs(midi.tempoChanges[0].tempo-112)<.001)
  const programs=[...midi.getUsedProgramsAndKeys(bank).keys()]
- assert.ok(programs.some(p=>p.program===114),'Missing steelpan')
+ for(const program of [114,4,33,12])assert.ok(programs.some(p=>p.program===program),'Missing preset '+program)
+ const drums=midi.tracks.flatMap(tr=>tr.events.filter(e=>e.statusByte===153&&e.data[1]>0).map(e=>e.data[0]))
+ for(const key of [36,37,38,42,62,63,64,65,66,70])assert.ok(drums.includes(key),'Missing percussion '+key)
  const channels=playMIDI(song)
  assert.equal(channels.length,2)
  for(const samples of channels){
