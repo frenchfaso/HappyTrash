@@ -4,9 +4,8 @@ export const sampleRate=32000
 const blockSize=128
 const loopFrames=Math.round(sampleRate*64*60/112)
 
-// Play a recorded, transcribed Standard MIDI File through the bundled SF3.
-// The worker renders once per change of location. Web Audio loops the
-// resulting buffer, so playback has no dependency on game or timer ticks.
+// The worker renders the menu theme once. Web Audio loops the resulting
+// buffer independently of the game's animation and simulation clocks.
 export function createPlayer(sf3){
   SpessaLog.setLogLevel(false,false,false)
   const bank=SoundBankLoader.fromArrayBuffer(sf3)

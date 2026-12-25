@@ -1,4 +1,4 @@
-import * as T from 'three'
+import * as T from 'three/webgpu'
 
 // Merge only identical vertex records, including normals. UVs have already
 // been removed from these batches. Do not weld seams on textured meshes.

@@ -1,4 +1,4 @@
-// A single adjustment per tablet viewport avoids reallocating WebGL buffers
+// A single adjustment per tablet viewport avoids reallocating GPU buffers
 // repeatedly. Ignore startup, rotations and long gaps from background tabs.
 export function tabletScale(width,height,ratio,touch){
  if(!touch||Math.min(width,height)<600||ratio<=1.63)return null

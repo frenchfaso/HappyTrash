@@ -1,80 +1,76 @@
-import * as T from 'three'
-import {Reflector} from 'three/examples/jsm/objects/Reflector.js'
-export function makeWater(W,depth,dusk,sunX){
- const shader={
- name:'Garda',
- uniforms:{tDiffuse:{value:null},textureMatrix:{value:null},color:{value:null},t:{value:0},sunPath:{value:new T.Vector2(2*sunX-1,W*.5)},
- nearC:{value:new T.Color(dusk?0x49367f:0x0ae7c8)},farC:{value:new T.Color(dusk?0xe88380:0x006cc4)},sun:{value:dusk?1:.32}},
- vertexShader:`
- uniform mat4 textureMatrix;
- uniform float t;
- uniform vec2 sunPath;
- varying vec4 mirror;
- varying vec3 p;
- varying float depth01,sunOffset;
- void main(){
- p=position;
- depth01=uv.y;
- p.z=1.65*sin(.041*p.x+.085*p.y+t*1.9)+1.2*sin(.11*p.y-.02*p.x-t*1.6)+.67*sin(.065*p.x+.157*p.y+t*2.9);
- mirror=textureMatrix*vec4(position,1.);
- gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
- // Offset from the sun in clip space. Keep the wave pattern in lake space.
- sunOffset=(gl_Position.x-sunPath.x*gl_Position.w)*sunPath.y;
- }`,
- fragmentShader:`
- uniform sampler2D tDiffuse;
- uniform vec3 nearC,farC;
- uniform float t,sun;
- varying vec4 mirror;
- varying vec3 p;
- varying float depth01,sunOffset;
- void main(){
- float f=sin(p.x*.044+p.y*.24+t*2.14+sin(p.x*.036-t));
- float g=sin(p.y*.38-p.x*.023-t*2.3)+sin(p.y*.19+t*1.55+p.x*.065);
- vec2 slope=vec2(dFdx(p.z),dFdy(p.z))*.006;
- vec2 offset=vec2(.004*g,.012*f+.006*g)+clamp(slope,vec2(-.008),vec2(.008));
- vec4 refl=texture2D(tDiffuse,clamp(mirror.xy/mirror.w+offset,vec2(.002),vec2(.998)));
- vec3 sky=mix(vec3(.32,.68,.94),vec3(.98,.44,.28),sun);
- float ripples=sin(p.x*.018+p.y*.107+g*.6+t*.93);
- float d=smoothstep(.12,1.,depth01);
- float evening=smoothstep(.32,.99,sun);
- vec3 lake=mix(nearC,farC,d);
- lake+=vec3(.035,.18,.18)*(1.-evening)*sin(3.14*d);
- lake*=.87+.066*f+.075*g+.055*ripples;
- vec3 col=mix(lake,mix(sky,refl.rgb,refl.a),.17+.24*depth01);
- float sunDistance=abs(sunOffset)*gl_FragCoord.w,crest=f+g;
- float glare=1.-smoothstep(6.,(105.+22.*g)*(1.-.38*depth01),sunDistance);
- vec3 sunlight=mix(vec3(1.,.97,.78),vec3(1.,.72,.35),evening);
- col+=sunlight*glare*sun*(.27+1.65*smoothstep(1.15,2.38,crest));
- col+=vec3(.72,.93,1.)*smoothstep(2.26,2.56,crest)*(.95-.51*depth01);
- float path=1.-smoothstep(.0,.6,sunDistance*.001);
- col+=vec3(1.,.84,.76)*(.094+.16*path)*smoothstep(.73,1.,depth01);
- float fleck=smoothstep(2.18,2.7,crest+.34*ripples);
- col+=mix(vec3(.81,1.,1.),vec3(1.,.67,.31),evening)*fleck*(.58+path);
+import {
+ Fn, add, dFdx, dFdy, mix, mul, positionGeometry, positionLocal,
+ reflector, screenUV, sin, smoothstep, sub, uniform, uv, vec2,
+ vec3, vec4
+} from 'three/tsl'
+import * as T from 'three/webgpu'
+const lakeColor = Fn(([p, t, f, g, refl, nearC, farC, sun, depth01, sunDistance]) => {
+ const sky = mix(vec3(.32, .68, .94), vec3(.98, .44, .28), sun)
+ const ripples = sin(p.x.mul(.018).add(p.y.mul(.107)).add(g.mul(.6)).add(t.mul(.93)))
+ const d = smoothstep(.12, 1, depth01)
+ const evening = smoothstep(.32, .99, sun)
+ const lake = mix(nearC, farC, d).toVar()
+ lake.addAssign(vec3(.035, .18, .18).mul(sub(1, evening)).mul(sin(mul(3.14, d))))
+ lake.mulAssign(add(.87, mul(.066, f)).add(mul(.075, g)).add(mul(.055, ripples)))
+ const col = mix(lake, mix(sky, refl.rgb, refl.a), add(.17, mul(.24, depth01))).toVar()
+ const crest = f.add(g)
+ const glare = sub(1, smoothstep(6, add(105, mul(22, g)).mul(sub(1, mul(.38, depth01))), sunDistance))
+ const sunlight = mix(vec3(1, .97, .78), vec3(1, .72, .35), evening)
+ col.addAssign(sunlight.mul(glare).mul(sun).mul(add(.27, mul(1.65, smoothstep(1.15, 2.38, crest)))))
+ col.addAssign(vec3(.72, .93, 1).mul(smoothstep(2.26, 2.56, crest)).mul(sub(.95, mul(.51, depth01))))
+ const path = sub(1, smoothstep(.0, .6, sunDistance.mul(.001)))
+ col.addAssign(vec3(1, .84, .76).mul(add(.094, mul(.16, path))).mul(smoothstep(.73, 1, depth01)))
+ const fleck = smoothstep(2.18, 2.7, crest.add(mul(.34, ripples)))
+ col.addAssign(mix(vec3(.81, 1, 1), vec3(1, .67, .31), evening).mul(fleck).mul(add(.58, path)))
  // Broken, sunlit wavelets and a cooler fringe at the foot of the cliffs.
- float caustic=smoothstep(.84,1.,ripples)*smoothstep(.26,1.,f);
- col+=mix(vec3(.21,.56,.47),vec3(.61,.26,.12),evening)*caustic*(1.-d)*.52;
- float lightPath=glare*glare*smoothstep(.53,1.4,g+.42*f);
- col+=vec3(1.,.79,.49)*sun*lightPath*.68;
- col+=.013*p.z;
- gl_FragColor=vec4(col,1.);
- #include <colorspace_fragment>
- }`
- }
- const water=new Reflector(new T.PlaneGeometry(W*1.85,depth+80,185,76),{
- textureWidth:Math.min(innerWidth,850),textureHeight:Math.min(innerHeight,480),multisample:0,clipBias:.001,shader})
+ const caustic = smoothstep(.84, 1, ripples).mul(smoothstep(.26, 1, f))
+ col.addAssign(mix(vec3(.21, .56, .47), vec3(.61, .26, .12), evening).mul(caustic).mul(sub(1, d)).mul(.52))
+ const lightPath = glare.mul(glare).mul(smoothstep(.53, 1.4, g.add(mul(.42, f))))
+ col.addAssign(vec3(1, .79, .49).mul(sun).mul(lightPath).mul(.68))
+ col.addAssign(mul(.013, p.z))
+ return col
+})
+
+export function makeWater(W,depth,dusk,sunX){
+ const mat=new T.NodeMaterial()
+ mat.name='Garda'
+ const water=new T.Mesh(new T.PlaneGeometry(W*1.85,depth+80,185,76),mat)
  water.rotation.x=-Math.PI/2
- const reflect=water.onBeforeRender
+ const clock=uniform(0)
+ const near=uniform(new T.Color(dusk?0x49367f:0x0ae7c8))
+ const far=uniform(new T.Color(dusk?0xe88380:0x006cc4))
+ const path=uniform(new T.Vector2(sunX,W))
+ const sun=uniform(dusk?1:.32)
+ const {x,y}=positionGeometry
+ const wave=(a,b,speed)=>sin(x.mul(a).add(y.mul(b)).add(clock.mul(speed)))
+ const height=wave(.041,.085,1.9).mul(1.65).add(wave(-.02,.11,-1.6).mul(1.2)).add(wave(.065,.157,2.9).mul(.67))
+ mat.positionNode=vec3(x,y,height)
+
+ // Distort a lower-resolution planar reflection. The sun stays in screen
+ // space while the crest pattern travels through the lake in local space.
+ const mirror=reflector({resolutionScale:.5,bounces:false})
+ water.add(mirror.target)
+ const p=positionLocal
+ const f=sin(p.x.mul(.044).add(p.y.mul(.24)).add(clock.mul(2.14)).add(sin(p.x.mul(.036).sub(clock))))
+ const g=sin(p.y.mul(.38).sub(p.x.mul(.023)).sub(clock.mul(2.3))).add(sin(p.y.mul(.19).add(clock.mul(1.55)).add(p.x.mul(.065))))
+ const slope=vec2(dFdx(p.z),dFdy(p.z)).mul(.006).clamp(-.008,.008)
+ const wobble=vec2(g.mul(.004),f.mul(.012).add(g.mul(.006))).add(slope)
+ mirror.uvNode=mirror.uvNode.sub(wobble).clamp(.002,.998)
+ const distance=screenUV.x.sub(path.x).abs().mul(path.y)
+ mat.fragmentNode=vec4(lakeColor(p,clock,f,g,mirror,near,far,sun,uv().y,distance),1)
+
+ // Cap the offscreen pass at about 20 Hz. Surface motion still runs every frame.
+ const bufferSize=new T.Vector2()
+ const pass=mirror.reflector,reflect=pass.updateBefore.bind(pass)
  let last=-1
- water.onBeforeRender=function(renderer,scene,camera){
- const time=this.material.uniforms.t.value
- if(time-last<.049&&time>=last)return
- last=time
- // Only the camera changes for the nested reflection pass.
- const update=scene.matrixWorldAutoUpdate
- scene.matrixWorldAutoUpdate=false
- try{reflect.call(this,renderer,scene,camera)}
- finally{scene.matrixWorldAutoUpdate=update}
+ pass.updateBefore=frame=>{
+  if(clock.value-last<.049&&clock.value>=last)return
+  last=clock.value
+  const size=frame.renderer.getDrawingBufferSize(bufferSize)
+  pass.resolutionScale=Math.min(1,850/size.x,480/size.y)
+  return reflect(frame)
  }
+ water.userData.timer=clock
+ mat.addEventListener('dispose',()=>mirror.dispose())
  return water
 }

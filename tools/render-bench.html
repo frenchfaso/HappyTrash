@@ -14,10 +14,7 @@ import {trash} from '../src/art.js'
 import {landscape} from '../src/lake.js'
 
 const log=document.querySelector('#report')
-if(!renderer){
-  log.textContent='This benchmark requires WebGL 2.'
-  throw Error(log.textContent)
-}
+const backend=renderer.domElement.dataset.backend
 renderer.info.autoReset=false
 showScene(true)
 const {width:w,height:h}=renderer.domElement
@@ -58,28 +55,30 @@ async function run(level){
     if(i>=0){
       times.push(cost)
       intervals.push(stamp-last)
-      calls+=info.render.calls
+      calls+=info.render.drawCalls
       tris+=info.render.triangles
     }
     last=stamp
   }
   // Measure rendering throughput independently of the display refresh cap.
-  // A readback at the end of each run waits for the GPU command queue.
-  const gl=renderer.getContext(),pixel=new Uint8Array(4),bursts=[]
-  const sync=()=>gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixel)
-  sync()
+  const bursts=[]
+  const gl=renderer.getContext(),pixel=new Uint8Array(4)
+  const sync=renderer.backend.isWebGPUBackend
+    ?()=>renderer.backend.device.queue.onSubmittedWorkDone()
+    :()=>gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixel)
+  await sync()
   for(let j=0;j<5;j++){
     const before=performance.now()
     for(let i=0;i<12;i++){
       g.time=7.2+(j*12+i)/60
       render(g)
     }
-    sync()
+    await sync()
     bursts.push((performance.now()-before)/12)
   }
   return {level:level+1,burst:median(bursts),ms:median(times),wall:median(intervals),calls:calls/72,tris:tris/72,mb:bytes/1048576}
 }
-const title='Happy Trash  '+w+' × '+h+'   /   72 frames per pass'
+const title='Happy Trash  '+backend+'  '+w+' × '+h+'   /   72 frames per pass'
 const report=()=>log.textContent=title+'\nlevel  CPU ms  frame ms burst ms   calls    tris    MiB\n'+results.map(r=>
   String(r.level).padEnd(7)+r.ms.toFixed(2).padStart(6)+r.wall.toFixed(2).padStart(10)+r.burst.toFixed(2).padStart(9)+r.calls.toFixed(1).padStart(8)+r.tris.toFixed().padStart(8)+r.mb.toFixed(2).padStart(7)).join('\n')
 for(const [level,stage] of stages.entries()){

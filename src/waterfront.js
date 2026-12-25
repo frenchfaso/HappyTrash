@@ -1,3 +1,4 @@
+import {uv,vec4,smoothstep} from 'three/tsl'
 import {regatta} from './regatta'
 import {ridgeMaterial,cumulus,breeze,lampGlow} from './atmosphere'
 import {batchModel} from './batching'
@@ -5,11 +6,11 @@ import {ground} from './terrain'
 import {board} from './models'
 import {sunPosition} from './lake'
 import {makeWater} from './waves'
-import * as T from 'three'
+import * as T from 'three/webgpu'
 import {batch,cast,unlit} from './scenery'
 import {passerby,kitesurfer} from './visitors'
 
-const white=0xfffce9,navy=0x143551,red=0xff442a,teal=0x13d5c6,yellow=0xffc72b
+const white=0xfffce9,navy=0x143551,red=0xff442a,yellow=0xffc72b
 // The rider pushes down while straightening the legs. The board pitches
 // up during recovery. Feet remain on the deck throughout each stroke.
 function pumpFoil(root,W,depth,level){
@@ -74,11 +75,10 @@ function pumpFoil(root,W,depth,level){
  }
 }
 
-const contact=new T.ShaderMaterial({
- transparent:true,depthWrite:false,
- vertexShader:`varying vec2 v;void main(){v=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
- fragmentShader:`varying vec2 v;void main(){gl_FragColor=vec4(.07,.025,.05,.38*(1.-smoothstep(.0,1.,length(v))));}`
-})
+const contact=new T.NodeMaterial()
+contact.transparent=true
+contact.depthWrite=false
+contact.fragmentNode=vec4(.07,.025,.05,smoothstep(0,1,uv().mul(2).sub(1).length()).oneMinus().mul(.38))
 function promenade(root,W,H,menu){
  // The foreground lane briefly masks the playfield but never collides with it.
  const lane=H*(menu?.515:.295)
@@ -546,7 +546,7 @@ export function waterfront(parent,W,H,level,menu){
  return {
  update(t){
  traffic(t);pump(t);kite(t);leaves.userData.timer.value=t
- water.material.uniforms.t.value=t
+ water.userData.timer.value=t
  fleet(t)
  clouds.forEach((o,i)=>o.position.set(left-200+((i*.227+level*.084+t*.003)%1)*(W+290),H*(.225+.077*(i%3)),-depth-100))
  const lead=left-150+((t*.021+level*.17+.21)%1)*(W+270)
@@ -561,6 +561,15 @@ export function waterfront(parent,W,H,level,menu){
  }
  flock.instanceMatrix.needsUpdate=true
  },
- dispose(){surfaces.forEach(m=>m.dispose());disposeGround();root.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(!o.isSprite)o.geometry?.dispose()});water.dispose();parent.remove(root)}
+ dispose(){
+  surfaces.forEach(m=>m.dispose())
+  disposeGround()
+  root.traverse(o=>{
+   if(o.isInstancedMesh)o.dispose()
+   o.geometry?.dispose()
+  })
+  water.material.dispose()
+  parent.remove(root)
+ }
  }
 }

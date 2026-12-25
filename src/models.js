@@ -1,19 +1,17 @@
 import {slingY,groundY} from './physics.js'
-import * as T from 'three'
+import * as T from 'three/webgpu'
 import {recyclingArrow} from './art.js'
 import {expression} from './expression.js'
 import {binWall,binLid,enamel,foil,rubber} from './finish.js'
 import {glassMaterial} from './glass.js'
 import {RoundedBoxGeometry} from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import {lang,labels,binNames} from './language.js'
-const bands=new T.DataTexture(new Uint8Array([62,135,194,249,255]),5,1,T.RedFormat)
-bands.minFilter=bands.magFilter=T.NearestFilter;bands.needsUpdate=true
 const ink=0x14283c,white=0xfff9df,metal=0xaac1cc,red=0xf43521,wood=0xb3632c
 const outline=new T.MeshBasicMaterial({side:T.BackSide,color:ink})
 const materials=new Map()
 function paint(col){
  if(col.isMaterial)return col
- if(!materials.has(col))materials.set(col,new T.MeshToonMaterial({color:col,gradientMap:bands}))
+ if(!materials.has(col))materials.set(col,new T.MeshToonMaterial({color:col}))
  return materials.get(col)
 }
 function piece(parent,geo,col,x=0,y=0,z=0,line=.85){
@@ -34,9 +32,9 @@ function slab(g,c,pts,depth,z=0,bevel=.8){
  const s=new T.Shape(pts.map(([x,y])=>new T.Vector2(x,y)))
  return piece(g,new T.ExtrudeGeometry(s,{depth,bevelSegments:2,bevelSize:bevel,bevelThickness:bevel}),c,0,0,z-depth/2,.65)
 }
-function tube(g,col,pts,r){
+function tube(g,col,pts,r,line){
  const curve=new T.CatmullRomCurve3(pts.map(p=>new T.Vector3(...p)))
- return piece(g,new T.TubeGeometry(curve,14,r,9),col)
+ return piece(g,new T.TubeGeometry(curve,14,r,9),col,0,0,0,line)
 }
 function decal(g,w,h,x,y,z,draw){
  const canvas=document.createElement('canvas');canvas.width=512;canvas.height=512
@@ -166,7 +164,7 @@ function peel(g,pts,side){
  for(const k of [i,i+14])normals.setXYZ(k,n.x,n.y,n.z)
  }
  piece(g,geo,side?0xffc709:0xffdd13,0,0,0,.54)
- tube(g,0xffef91,pts.map(([x,y,z])=>[x,y+1,z+2.55]),.85).children[0].visible=false
+ tube(g,0xffef91,pts.map(([x,y,z])=>[x,y+1,z+2.55]),.85,0)
  sphere(g,0x905023,...pts.at(-1),2.1,2.1,2.4,.28)
 }
 // A single curved rind. Adjacent colours share an edge on both faces.
@@ -340,7 +338,7 @@ export function itemModel(i){
  cyl(g,0xabaea3,0,11,0,5,18,17)
  for(const k of [-1,1]){
  sphere(g,0x899487,k*6,22,0,5.5,9,4,.5).rotation.z=-k*.84
- tube(g,0xc1cabd,[[k*4,15,1],[k*8,10,7],[k*12,6,10]],.85).children[0].visible=false
+ tube(g,0xc1cabd,[[k*4,15,1],[k*8,10,7],[k*12,6,10]],.85,0)
  }
  cyl(g,ink,0,17,0,6,6,3)
  const poo=0x91512a
@@ -406,7 +404,7 @@ export function itemModel(i){
  for(let j=0;j<6;j++){
  const a=j*Math.PI/3
  const seam=Array.from({length:13},(_,i)=>[-21*Math.sin(Math.PI*i/12)*Math.cos(a),21*Math.cos(Math.PI*i/12),21*Math.sin(Math.PI*i/12)*Math.sin(a)])
- tube(g,0xfff0ce,seam,.26).children[0].visible=false
+ tube(g,0xfff0ce,seam,.26,0)
  }
  }else throw new RangeError('Unknown item '+i)
  return g
@@ -427,8 +425,8 @@ export function fork(){
  const points=[[0,0,0],[k*16,9,0],[k*30,26,0],[k*38,49,0],[k*39,65,0]]
  tube(limb,oak,points,10.8)
  sphere(limb,oak,k*39,64,0,10.8,11,10.8)
- tube(limb,honey,[[k*11,9,9],[k*27,28,10],[k*31,42,9]],1.65).children[0].visible=false
- tube(limb,leather,[[k*18,7,9],[k*30,21,9],[k*35,34,9]],.9).children[0].visible=false
+ tube(limb,honey,[[k*11,9,9],[k*27,28,10],[k*31,42,9]],1.65,0)
+ tube(limb,leather,[[k*18,7,9],[k*30,21,9],[k*35,34,9]],.9,0)
  for(let j=0;j<3;j++){
  const y=49+j*8
  const ring=cyl(limb,[0x075485,red,0x126b92][j],k*(38+j*.45),y,0,13,13,7.6,.6)
@@ -453,8 +451,8 @@ export function fork(){
  }
  const anchor=new T.TorusGeometry(2.6,1.15,8,14)
  piece(g,anchor,white,0,-44,16,0)
- tube(g,white,[[0,-46,16],[0,-51,16],[0,-57,16]],1.3).children[0].visible=false
- tube(g,white,[[-7,-51,16],[0,-57,16],[7,-51,16]],1.4).children[0].visible=false
+ tube(g,white,[[0,-46,16],[0,-51,16],[0,-57,16]],1.3,0)
+ tube(g,white,[[-7,-51,16],[0,-57,16],[7,-51,16]],1.4,0)
  return g
 }
 export function board(w,h,palette=0){
@@ -502,7 +500,7 @@ export function obstacle(type,w,h){
  sphere(tail,white,x,y,2,2,2,1,.2)
  }
  for(const k of [-1,1]){
- tube(g,white,[[k*4,h*.12,3],[k*a*.45,h*.34,3],[k*a*.9,h*.62,3]],.8).children[0].visible=false
+ tube(g,white,[[k*4,h*.12,3],[k*a*.45,h*.34,3],[k*a*.9,h*.62,3]],.8,0)
  sphere(g,white,k*a*.52,h*.64,3,4,4,1,.1)
  }
  }else if(type==='buoy'){
@@ -520,11 +518,10 @@ export function obstacle(type,w,h){
  for(let i=0;i<4;i++){let a=i*Math.PI/2
  box(g,white,Math.sin(a)*w*.39,h*.52+Math.cos(a)*w*.39,w*.4,w*.21,w*.25,w*.23,2).rotation.z=-a}
  cyl(g,ink,0,6,0,w*.46,w*.46,12)
- }else if(type==='sail'||type==='wind'){
- const c=type==='wind'?0xff4121:blue
+ }else if(type==='sail'){
  const mast=-w*.32
  cyl(g,ink,mast,h*.51,0,1.8,2,h*.95)
- slab(g,c,[[mast,h*.96],[w*.45,h*.32],[mast,h*.14]],4)
+ slab(g,blue,[[mast,h*.96],[w*.45,h*.32],[mast,h*.14]],4)
  slab(g,white,[[mast,h*.77],[w*.01,h*.68],[w*.15,h*.56],[mast,h*.64]],1,3,.25)
  slab(g,cyan,[[mast,h*.48],[w*.35,h*.39],[w*.45,h*.32],[mast,h*.24]],1,3,.25)
  tube(g,ink,[[mast,h*.49,5],[0,h*.42,7],[w*.38,h*.38,5]],1)

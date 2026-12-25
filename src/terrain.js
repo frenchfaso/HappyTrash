@@ -1,4 +1,5 @@
-import * as T from 'three'
+import {positionGeometry,uniform,smoothstep,vec3,vec4,output} from 'three/tsl'
+import * as T from 'three/webgpu'
 
 // Tile a hand-drawn surface in world units, keeping ground shadows and
 // perspective continuous even when the camera tracks a throw.
@@ -78,26 +79,17 @@ export function ground(root,W,H,level,back,quay,rand){
  tex.repeat.set(W*2/meter,H*1.35/meter)
  // Edge falloff and low relief come from the same world-space texture
  // as the paving, keeping grooves locked to the ground during camera moves.
- const mat=new T.MeshPhongMaterial({
+ const mat=new T.MeshPhongNodeMaterial({
  map:tex,bumpMap:tex,bumpScale:[1.35,.76,1.8,.34,.96][level],
  specular:new T.Color(level===3?0x0d2006:level===4?0x744445:0x343238),shininess:15
  })
- mat.onBeforeCompile=shader=>{
- shader.vertexShader='varying vec2 shoreUv;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
- #include <begin_vertex>
- shoreUv=position.xy;
- `)
- shader.uniforms.span={value:new T.Vector2(W,H)}
- shader.fragmentShader='varying vec2 shoreUv;uniform vec2 span;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
- vec2 q=shoreUv/span;
- float edge=smoothstep(.22,.62,abs(q.x));
- float contact=exp(-abs(q.y-.675)*29.);
- float sideShade=edge*(.16+.42*smoothstep(.25,.68,q.y));
- outgoingLight*=vec3(1.,.992,1.)-vec3(.29,.25,.19)*contact-sideShade*vec3(.68,.57,.27);
- outgoingLight+=vec3(.09,.065,.025)*smoothstep(.26,.64,q.y)*(1.-edge);
- #include <opaque_fragment>
- `)
- }
+ const q=positionGeometry.xy.div(uniform(new T.Vector2(W,H)))
+ const edge=smoothstep(.22,.62,q.x.abs())
+ const contact=q.y.sub(.675).abs().mul(-29).exp()
+ const sideShade=edge.mul(smoothstep(.25,.68,q.y).mul(.42).add(.16))
+ const light=vec3(1,.992,1).sub(vec3(.29,.25,.19).mul(contact)).sub(vec3(.68,.57,.27).mul(sideShade))
+ const highlight=vec3(.09,.065,.025).mul(smoothstep(.26,.64,q.y)).mul(edge.oneMinus())
+ mat.outputNode=vec4(output.rgb.mul(light).add(highlight),1)
  const plane=new T.Mesh(new T.PlaneGeometry(W*2,H*1.35),mat)
  plane.rotation.x=-Math.PI/2;plane.position.set(500,0,back+H*.675)
  plane.receiveShadow=true;root.add(plane)

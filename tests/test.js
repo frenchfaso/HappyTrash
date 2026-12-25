@@ -12,12 +12,14 @@ import {batchModel} from '../src/batching.js'
 import {indexBatch} from '../src/geometry.js'
 import {StbVorbis} from 'stb-vorbis'
 import {createAmbience} from '../src/ambience.js'
+import {makeWater} from '../src/waves.js'
+import {sunPosition} from '../src/lake.js'
 import {tabletScale} from '../src/render-scale.js'
 import {createPlayer,sampleRate} from '../src/midi-engine.js'
 import {BasicMIDI,SoundBankLoader} from 'spessasynth_core'
 import {makeGulls} from '../src/gulls.js'
 import {passerby} from '../src/visitors.js'
-import {Box3,Group,BoxGeometry,Raycaster,Vector3} from 'three'
+import {Box3,Group,BoxGeometry,Raycaster,Vector3} from 'three/webgpu'
 import {rejection,spitAt} from '../src/rejection.js'
 
 assert.equal(tabletScale(1024,682,2,false),null)
@@ -178,7 +180,7 @@ assert.ok(batchModel(cone).children.length)
 
 // Probe both cut faces between the seeds. At every radius there should be
 // exactly one visible surface, including where the old arcs overlapped.
-const rind=batchModel(itemModel(15)).children.find(m=>m.material.isMeshToonMaterial)
+const rind=batchModel(itemModel(15)).children.find(m=>m.material.isMeshToonNodeMaterial)
 for(const side of [-1,1])for(const a of [-.98,.16,.74]){
  for(const r of [18.5,21.8,23.2,24.6,25.5,27.1,28,30]){
   const ray=new Raycaster(new Vector3(r*Math.sin(a),14-r*Math.cos(a),side*15),new Vector3(0,0,-side))
@@ -193,7 +195,7 @@ for(let i=0;i<trash.length;i++){
   const {position,normal,finishId}=m.geometry.attributes
   assert.ok(position.array.every(Number.isFinite))
   if(normal)assert.ok(normal.array.every(Number.isFinite))
-  if(m.material.isMeshToonMaterial)assert.equal(finishId.count,position.count)
+  if(m.material.isMeshToonNodeMaterial)assert.equal(finishId.count,position.count)
  })
  const glass=obj.children.filter(m=>m.material.name==='Lake glass')
  assert.equal(glass.length,trash[i].id===1?1:0)
@@ -205,6 +207,21 @@ for(const stage of stages){
  stage.lifts.forEach((h,i)=>{if(h)assert.ok(platform(stage.w,h,i).children.length)})
 }
 
+// The sky and water share one solar bearing at every aspect ratio.
+for(const aspect of [4/3,16/9,932/430]){
+ for(const view of chapters.keys()){
+  const {x,y,radius}=sunPosition(view,aspect)
+  assert.ok(x>0 && x<1 && y>0 && y<1)
+  assert.equal(radius>0,view!==0)
+  if(view===4)assert.ok(x>.8 && x+radius/aspect<1)
+ }
+}
+const water=makeWater(1200,530,true,sunPosition(4,2).x)
+assert.ok(water.material.positionNode?.isNode)
+assert.ok(water.material.fragmentNode?.isNode)
+water.material.dispose()
+water.geometry.dispose()
+
 const banana=itemModel(0)
 for(const peel of banana.children.filter(m=>m.geometry.parameters?.radialSegments===14)){
  const {normal,position}=peel.geometry.attributes
@@ -214,7 +231,7 @@ for(const peel of banana.children.filter(m=>m.geometry.parameters?.radialSegment
 }
 const kite=batchModel(obstacle('kite',90,88))
 assert.equal(kite.userData.tail.parent,kite)
-const body=group=>group.children.find(c=>c.material?.isMeshToonMaterial).geometry
+const body=group=>group.children.find(c=>c.material?.isMeshToonNodeMaterial).geometry
 const firstBin=batchModel(binModel(0))
 for(let i=0;i<5;i++){
  const bin=batchModel(binModel(i))

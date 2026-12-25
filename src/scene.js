@@ -1,7 +1,10 @@
+import {Fn,uniform,vec2,vec4,positionGeometry,uv,atan,sin,smoothstep} from 'three/tsl'
+import {keyDirection} from './finish'
+import {tr} from './language'
 import {makeGulls} from './gulls'
 import {makeInstances} from './instancing'
 import {tabletScale} from './render-scale'
-import * as T from 'three'
+import * as T from 'three/webgpu'
 import {waterfront,tilt} from './waterfront'
 import {itemModel,binModel,obstacle,fork,platform} from './models'
 import {unit} from './layout'
@@ -14,39 +17,49 @@ import {slingY,point,top,tensionAt,rebound,groundY} from './physics'
 const host=document.querySelector('#world'),canvas=document.createElement('canvas')
 export const scene=new T.Scene()
 const camera=new T.PerspectiveCamera(28,1,2,9000)
-const gl=canvas.getContext('webgl2',{alpha:true,antialias:true})
-let fallback
-if(!gl)fallback=await import('./flat')
-export const renderer=gl?new T.WebGLRenderer({canvas,context:gl,alpha:true,antialias:true}):null
-if(gl){host.append(canvas);canvas.setAttribute('aria-label','Happy Trash 3D')}
+export const renderer=new T.WebGPURenderer({canvas,alpha:true,antialias:true,
+ forceWebGL:import.meta.env.DEV&&new URLSearchParams(location.search).has('webgl2')})
+try{
+ await renderer.init()
+}catch(error){
+ host.textContent=tr('graphics')
+ host.setAttribute('role','alert')
+ throw error
+}
+host.append(canvas)
+canvas.setAttribute('aria-label','Happy Trash 3D')
+canvas.dataset.backend=renderer.backend.isWebGPUBackend?'WebGPU':'WebGL2'
 const key=new T.DirectionalLight(0xfffaf0,2.48)
 const ambient=new T.HemisphereLight(0xfffaff,0xabb9e9,1.54)
 key.position.set(-210,810,570);key.target.position.set(500,-440,0);scene.add(key,key.target,ambient)
 const shore=new T.Group();scene.add(shore);shore.rotation.x=tilt
-if(gl){
- renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap
- key.castShadow=true;key.shadow.mapSize.set(1536,1024)
- Object.assign(key.shadow.camera,{left:-742,right:742,bottom:-430,top:430,near:250,far:2800})
- key.shadow.bias=-.00032;key.shadow.normalBias=.7;key.shadow.radius=3
- document.querySelector('#field').classList.add('webgl')
-}
+renderer.shadowMap.enabled=true
+renderer.shadowMap.type=T.PCFShadowMap
+key.castShadow=true
+key.shadow.mapSize.set(1536,1024)
+Object.assign(key.shadow.camera,{left:-742,right:742,bottom:-430,top:430,near:250,far:2800})
+key.shadow.camera.updateProjectionMatrix()
+key.shadow.bias=-.00032
+key.shadow.normalBias=.7
+key.shadow.radius=3
 let scape,oldView,clock=0,distance=1250
-const rays=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
- uniforms:{t:{value:0},aspect:{value:1}},
- depthTest:true,depthWrite:false,transparent:true,blending:T.AdditiveBlending,
- vertexShader:`varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,.9999,1.);}`,
- fragmentShader:`uniform float t,aspect;varying vec2 v;
- void main(){
- vec2 d=(v-vec2(.5,.63))*vec2(aspect,1.);
- float r=length(d),a=atan(d.y,d.x);
- float s=sin(a*23.+t*.84+sin(a*5.-t*.4)*.36);
- float b=sin(a*14.-t*.42+sin(t*.72)*.32);
- float glow=.34*exp(-r*4.6);
- float intensity=(.125*smoothstep(-.25,.25,s)+.056*smoothstep(-.7,.8,b))*(.84+.16*sin(a*7.+t*.87));
- float alpha=(glow+intensity)*(1.-smoothstep(.42,1.18,r));
- gl_FragColor=vec4(1.,.945,.61,alpha);
- }`
-}))
+const rayTime=uniform(0),aspect=uniform(1)
+const shafts=new T.NodeMaterial()
+shafts.transparent=true
+shafts.depthWrite=false
+shafts.blending=T.AdditiveBlending
+shafts.vertexNode=vec4(positionGeometry.xy,.9999,1)
+shafts.fragmentNode=Fn(()=>{
+ const d=uv().sub(vec2(.5,.63)).mul(vec2(aspect,1))
+ const r=d.length(),a=atan(d.y,d.x)
+ const s=sin(a.mul(23).add(rayTime.mul(.84)).add(sin(a.mul(5).sub(rayTime.mul(.4))).mul(.36)))
+ const b=sin(a.mul(14).sub(rayTime.mul(.42)).add(sin(rayTime.mul(.72)).mul(.32)))
+ const glow=r.mul(-4.6).exp().mul(.34)
+ const intensity=smoothstep(.35,.9,s).mul(.125).add(smoothstep(-.7,.8,b).mul(.056))
+ const pulse=sin(a.mul(7).add(rayTime.mul(.87))).mul(.16).add(.84)
+ return vec4(1,.945,.61,glow.add(intensity.mul(pulse)).mul(smoothstep(.42,1.18,r).oneMinus()))
+})()
+const rays=new T.Mesh(new T.PlaneGeometry(2,2),shafts)
 rays.frustumCulled=false;rays.renderOrder=-5;scene.add(rays)
 let lastSceneTime=0
 function environment(level){
@@ -63,10 +76,11 @@ function environment(level){
  oldView=id
  key.color.setHex(level===4?0xffbe80:0xfff3d9)
  key.position.x=level===4?1210:-210
+ keyDirection.value.subVectors(key.position,key.target.position).normalize()
  ambient.color.setHex(level===4?0xd4caff:0xffffff)
  }
- rays.visible=menuMode;rays.material.uniforms.t.value=reduced.matches?0:t
- rays.material.uniforms.aspect.value=width/height
+ rays.visible=menuMode;rayTime.value=reduced.matches?0:t
+ aspect.value=width/height
  scape.update(t)
 }
 const pool=new Map(),active=[]
@@ -85,15 +99,21 @@ function switchStage(level){
  scenery.clear()
  currentStage=level
 }
-const instances=gl?makeInstances(scene,tilt):null
+const instances=makeInstances(scene,tilt)
 const tip=new T.Vector3(),position=[0,0]
 const ids=new Map(trash.map((item,id)=>[item,id]))
 function mesh(shape,color){return new T.Mesh(shape,new T.MeshBasicMaterial({color}))}
 function use(id,make,x,y,z=0,scale=1){
  let o=pool.get(id)
- if(!o){o=make();if(o.isGroup)batchModel(o);pool.set(id,o);scene.add(o)
- if(id.startsWith('prop')||id.startsWith('deck'))scenery.add(id)
- if(!/^(dot|shadow|band)/.test(id))o.traverse(m=>{if(m.isMesh&&m.material.isMeshToonMaterial){m.castShadow=true;m.receiveShadow=true}})
+ if(!o){
+  o=make()
+  if(o.isGroup)batchModel(o)
+  pool.set(id,o)
+  scene.add(o)
+  if(id.startsWith('prop')||id.startsWith('deck'))scenery.add(id)
+  o.traverse(m=>{
+   if(m.material?.isMeshToonNodeMaterial)m.castShadow=m.receiveShadow=true
+  })
  }
  active.push(o)
  o.visible=true;o.position.set(x,-y,z);o.scale.setScalar(scale)
@@ -102,7 +122,7 @@ function use(id,make,x,y,z=0,scale=1){
 let width,height,baseline,menuMode=false
 let sampleScale,lastWidth,lastRatio
 function resize(){
- if(!gl)return
+ if(!innerWidth||!innerHeight)return
  width=innerWidth/unit();height=innerHeight/unit();baseline=height*.824-494
  distance=Math.max(1240,height*1.75)
  camera.aspect=width/height;camera.fov=2*Math.atan(height/(2*distance))*180/Math.PI
@@ -133,12 +153,12 @@ function begin(x,y,zoom){
 // and pitch depend on mass distribution and air resistance.
 const fluttering=new Set([8,9,13,14,17,22,23])
 const tumbling=new Set([3,4,5,6,7,12,16,18,19])
-const faces=gl?[1,2,3].map(n=>{
+const faces=[1,2,3].map(n=>{
  const texture=new T.TextureLoader().load(svg('0 0 100 100',grimace(n)))
  texture.colorSpace=T.SRGBColorSpace
  return texture
-}):[]
-function bin(i,x,y,r,open=true,face=0){
+})
+function bin(i,x,y,r,face=0){
  const o=use('bin'+i,()=>binModel(i),x,y,0,r)
  o.userData.refreshLabel()
  const label=o.userData.label
@@ -146,11 +166,10 @@ function bin(i,x,y,r,open=true,face=0){
  label.scale.set(face?1.13:1,face?1.64:1,1)
  label.material.map=face?faces[face-1]:o.userData.normalMap
  o.rotation.set(.085,-.14,0)
- o.userData.lid.rotation.x=open?-.99:0
  return o
 }
 export function menu3D(t,opening=false){
- if(!menuMode||!gl)return
+ if(!menuMode)return
  begin(500,height/2,1);environment(0);effects(null);gulls(null)
  for(let i=0;i<5;i++){
  const j=i-2,r=(i===2?1.06:.93)*Math.min(width/845,1.42,height/600)
@@ -160,7 +179,7 @@ export function menu3D(t,opening=false){
  const cycle=(t+8-i*.29)%8
  const hop=reduced.matches?0:Math.sin(Math.PI*clamp((cycle-.18)/.42))
  const spring=reduced.matches?0:.012*Math.sin(t*2.9+i*.83)+.077*Math.sin(Math.PI*clamp(cycle/.2))-.055*hop+.059*Math.sin(Math.PI*clamp((cycle-.6)/.17))
- const o=bin(i,x,y+(spring*56-hop*11)*r,r,false)
+ const o=bin(i,x,y+(spring*56-hop*11)*r,r)
  o.scale.y*=1-spring;o.scale.x*=1+spring*.7
  o.rotation.set(.065,-j*.125,j*-.032+(reduced.matches?0:Math.sin(t*1.6+i)*.015+hop*.08))
  o.userData.lid.rotation.x=-.28*hop-.56*spring
@@ -170,29 +189,27 @@ export function menu3D(t,opening=false){
  renderer.render(scene,camera)
 }
 export function showScene(on){
- if(!gl){document.querySelector('#field').classList.add('flat');fallback.showScene(on);return}
  menuMode=!on;host.style.pointerEvents=on?'auto':'none';if(!on)menu3D(0)
 }
 function elastic(x1,y1,x2,y2,thickness){
  instances.band(x1,y1,x2,y2,thickness+1,0x2d1d23,-12)
  instances.band(x1,y1-1,x2,y2-1,thickness*.65,0xff8851,-9)
 }
-const gulls=gl?makeGulls(scene):null
+const gulls=makeGulls(scene)
 // The camera tracks a throw and zooms, so map the pointer back to z=0.
 export function disturbGull(g,e){
- if(!gulls||reduced.matches)return false
+ if(reduced.matches)return false
  const rect=canvas.getBoundingClientRect()
  const scale=2*camera.position.z/(camera.projectionMatrix.elements[5]*rect.height)
  const x=camera.position.x+(e.clientX-rect.left-rect.width/2)*scale
  const y=-camera.position.y+(e.clientY-rect.top-rect.height/2)*scale
  return gulls.disturb(g,x,y,(e.pointerType==='touch'?15:3)*scale)
 }
-const effects=gl?makeEffects(scene):null
+const effects=makeEffects(scene)
 const clamp=n=>Math.min(1,Math.max(0,n))
 const ease=x=>{const q=clamp(x);return q*q*(3-2*q)}
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
 export function render(g){
- if(!gl)return fallback.render(g)
  const {stage:s,aim:[u,v],time,phase,t}=g
  const flight=phase==='flight',result=phase==='result',released=(flight||result)&&t>=0
  const pull=flight?tensionAt(t):result?0:1
@@ -232,7 +249,7 @@ export function render(g){
  instances.shadow(bx,494,s.w*.56)
  }
  instances.shadow(bx,base,s.w*(.49-.08*jump))
- const o=bin(i,bx,base-r*55-jump*16,r,true,reaction?.face)
+ const o=bin(i,bx,base-r*55-jump*16,r,reaction?.face)
  const chew=win?ease(g.delay/.12)*(1-ease((g.delay-.16)/.23)):0
  const settle=win?Math.max(0,g.delay-.545):0
  const bounce=Math.sin(settle*26)*Math.exp(-settle*10)

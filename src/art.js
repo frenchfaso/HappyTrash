@@ -1,8 +1,7 @@
 export const recyclingArrow='M-17 -7L-10 -19Q-8 -22 -3 -22H3Q7 -22 9 -18L14 -10L19 -13L15 0L2 -3L7 -6L0 -18L-8 -3Z'
 export const colors=[['#ffac53','#bf5526','#74301c'],['#9bfc4e','#20c754','#04713b'],['#fff779','#ffce16','#f68a0b'],['#54ebff','#198cff','#174dc5'],['#e7f2f7','#92a9bd','#485b79']]
-export const names=['Umido','Vetro','Plastica e lattine','Carta e cartone','Non riciclabile']
 export const svg=(v,s)=>'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(`<svg width="512" height="${512*v.split(" ")[3]/v.split(" ")[2]}" xmlns="http://www.w3.org/2000/svg" viewBox="${v}" stroke="#103352" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">${s}</svg>`)
-// Shared by the HUD, map, help and the canvas fallback.
+// Shared by the HUD, map and help.
 export const gelatoIcon=svg('0 0 42 54',`<g stroke-width="2.4">
  <path fill="#ffb745" d="M8 23H34L21 52Z"/>
  <path stroke="#b9631c" stroke-width="1.7" d="M13 31L24 42M20 30L27 37M29 31L18 42M22 30L15 37"/>
@@ -12,7 +11,7 @@ export const gelatoIcon=svg('0 0 42 54',`<g stroke-width="2.4">
  <path stroke="#fff9df" fill="none" d="M16 9Q17 6 20 6M6 22L8 19M30 18L32 16"/>
 </g>`)
 const eyes=(x,y)=>`<ellipse cx="${x}" cy="${y}" rx="7" ry="10" fill="#102442"/><circle cx="${x-2}" cy="${y-4}" r="3" fill="white" stroke="none"/>`
-// Shared face art for the front decal and the 2D bin.
+// Reaction decals for the 3D bins.
 export function grimace(face){
  const mouth=face===1
  ? '<path d="M25 67Q31 54 41 65T59 65T75 67" stroke="#fff9ee" stroke-width="14" fill="none"/><path d="M25 67Q31 54 41 65T59 65T75 67" fill="none" stroke-width="7"/>'
@@ -23,7 +22,7 @@ export function grimace(face){
  <g fill="none"><path d="M13 16L36 31L12 39M87 16L64 31L88 39" stroke="#fffdf3" stroke-width="17"/><path d="M13 16L36 31L12 39M87 16L64 31L88 39" stroke-width="9"/></g>
  <path d="M6 51H17M83 51H94" stroke="#ff8291" stroke-width="8"/>${mouth}</g>`
 }
-export function bin(i,open=false,face=0){
+export function bin(i){
  const [a,b,z]=colors[i]
  return svg('0 0 160 194',`<defs><linearGradient id="b" x2="0.15" y2="1"><stop stop-color="${a}"/><stop offset=".45" stop-color="${b}"/><stop offset="1" stop-color="${z}"/></linearGradient></defs>
  <ellipse cx="80" cy="181" rx="77" ry="11" stroke="none" fill="#193044" opacity=".22"/>
@@ -32,12 +31,12 @@ export function bin(i,open=false,face=0){
  <path d="M136 47L124 156Q124 164 112 164H32L30 153L132 46" fill="${z}" opacity=".36" stroke="none"/>
  <path d="M27 58L36 141" stroke="white" opacity=".42" stroke-width="6"/>
  <path d="M15 48H145L144 56H16" fill="#0c2256" opacity=".23" stroke="none"/>
- ${open?'<rect x="10" y="19" width="140" height="28" rx="12" fill="#142039" stroke="'+b+'" stroke-width="8"/>':`<rect x="52" y="5" width="56" height="24" rx="9" fill="${z}"/><path d="M10 33L17 21Q19 16 28 16H132Q141 16 143 21L150 33" fill="${a}"/>`}
- <rect x="5" y="${open?36:29}" width="150" height="${open?13:20}" rx="6" fill="url(#b)"/>
- <path d="M15 ${open?41:35}H78" stroke="white" opacity=".7"/>
- ${face?`<g transform="translate(22 53) scale(1.16 .92)">${grimace(face)}</g>`:`${eyes(52,82)}${i===2&&!open?'<path d="M99 85Q109 73 117 85" fill="none" stroke-width="6"/>':eyes(108,82)}
+ <rect x="52" y="5" width="56" height="24" rx="9" fill="${z}"/><path d="M10 33L17 21Q19 16 28 16H132Q141 16 143 21L150 33" fill="${a}"/>
+ <rect x="5" y="29" width="150" height="20" rx="6" fill="url(#b)"/>
+ <path d="M15 35H78" stroke="white" opacity=".7"/>
+ ${eyes(52,82)}${i===2?'<path d="M99 85Q109 73 117 85" fill="none" stroke-width="6"/>':eyes(108,82)}
  <g stroke="none" fill="#ff7881" opacity=".8"><ellipse cx="45" cy="99" rx="9" ry="5"/><ellipse cx="115" cy="99" rx="9" ry="5"/></g>
- ${i%2?'<path d="M68 96Q80 111 92 96" fill="none"/>':'<path d="M66 93Q80 96 94 93C91 118 69 118 66 93" fill="#381e36"/><path d="M71 103Q80 98 89 103Q80 116 71 103" fill="#ff7485" stroke="none"/>'}`}
+ ${i%2?'<path d="M68 96Q80 111 92 96" fill="none"/>':'<path d="M66 93Q80 96 94 93C91 118 69 118 66 93" fill="#381e36"/><path d="M71 103Q80 98 89 103Q80 116 71 103" fill="#ff7485" stroke="none"/>'}
  <g fill="${i===2?'#965005':'white'}" stroke="none" transform="translate(80 137)">${[0,120,240].map(n=>`<path transform="rotate(${n})" d="${recyclingArrow}"/>`).join('')}</g>`)
 }
 const items=[
@@ -68,4 +67,3 @@ const items=[
 ]
 export const trash=items.map(([id,name,art])=>({name,id,url:svg('0 0 100 100',art)}))
 export const beachBall=svg('0 0 100 100','<circle cx="50" cy="50" r="46" fill="#fff8da"/><path fill="#ff5241" stroke="none" d="M12 25Q25 6 50 6Q65 6 78 17Q48 18 42 37Q14 44 14 78Q-1 51 12 25Z"/><path fill="#14bcfb" stroke="none" d="M42 37Q84 36 94 62Q85 92 54 95Q68 67 42 37Z"/><path fill="#ffc21e" stroke="none" d="M42 37Q28 74 47 95Q32 94 18 81Q20 58 42 37Z"/><circle cx="41" cy="35" r="10" fill="white"/><path d="M18 29L29 19" stroke="white" stroke-width="5"/>')
-export const sling=svg('0 0 140 210','<ellipse cx="70" cy="198" rx="65" ry="10" stroke="none" fill="#48353255"/><path fill="#be6229" stroke-width="7" d="M48 193L53 105Q9 80 7 16Q17 3 37 13Q39 69 70 76Q103 59 103 13Q117 3 133 16Q129 79 87 105L92 193Z"/><path stroke="#ffb955" fill="none" stroke-width="8" d="M18 22Q23 70 63 97L60 169M91 76Q116 52 114 21"/><path stroke="#21334a" stroke-width="16" d="M6 25L40 21M100 21L134 25"/>')

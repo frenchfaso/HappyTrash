@@ -24,13 +24,13 @@ You can also download [HappyTrash.html](HappyTrash.html) and open it directly. I
 
 ## Development
 
-Use Node.js 24 and npm. Run `npm ci` and `npm run dev`. Run `npm test` to check the campaign, scoring, physics, translations and audio. Three.js renders the scene with WebGL 2, with a simpler fallback. Aiming and flight use the same fixed-depth trajectory.
+Use Node.js 24 and npm. Run `npm ci` and `npm run dev`. Run `npm test` to check the campaign, scoring, physics, translations and audio. Three.js uses WebGPU by default and automatically falls back to WebGL 2. Both backends use the same 3D models and TSL shaders. At least one backend is required. Aiming and flight use the same fixed-depth trajectory.
 
 `npm run build` creates the standalone file and the site in `dist/`. Run `npx vite preview` on localhost to test the PWA. GitHub Actions tests and deploys the site on pushes to main. Workbox caches the game for offline use. The game checks for updates at launch, when it returns to the foreground, when the network reconnects and every 30 minutes while visible. A downloaded update reloads at the opening screen or main menu. Finish your round and return to the menu to apply it. Close any other Happy Trash windows first.
 
-For Wi-Fi testing on a Mac, run `npm run lan` and open the printed address on the same network. The server uses the latest build or falls back to the standalone file. With FFmpeg installed, it prepares local MP3 backups in `tools/.runs/lan-audio/`. Use `?audio=compat` to test fallback playback or `?meter` to check the music signal. The meter uses no microphone. Stop the server with Ctrl+C.
+For Wi-Fi testing on a Mac, run `npm run lan` and open the printed address on the same network. The server uses the latest build or falls back to the standalone file. With FFmpeg installed, it prepares local MP3 backups of the menu music and five ambience loops in `tools/.runs/lan-audio/`. Use `?audio=compat` to test fallback playback or `?meter` to check the music signal. The meter uses no microphone. Stop the server with Ctrl+C.
 
-Run `npm run bench` to time trajectories across the current campaign. Run `npm run bench:render` to launch a WebGL 2 benchmark of the last level of each location. Each pass measures 72 frames after warmup. Keep the tab visible and use the same viewport and hardware when comparing runs.
+Run `npm run bench` to time trajectories across the current campaign. Run `npm run bench:render` to launch a 3D rendering benchmark of the last level of each location. Each pass measures 72 frames after warmup. Keep the tab visible and use the same viewport and hardware when comparing runs. Append `?webgl2` to a development URL to test the WebGL 2 backend explicitly.
 
 ## Credits
 

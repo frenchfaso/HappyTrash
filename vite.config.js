@@ -15,7 +15,10 @@ export default defineConfig(({mode})=>{
   worker:{format:'es'},
   build:{
    assetsInlineLimit:offline?Infinity:4096,
-   rolldownOptions:{output:{codeSplitting:false}}
+   // Keep the GPU engine cacheable across gameplay-only releases.
+   rolldownOptions:{output:{codeSplitting:offline?false:{
+    groups:[{name:'three',test:/node_modules\/three\//}]
+   }}}
   }
  }
 })

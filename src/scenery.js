@@ -1,24 +1,19 @@
-import * as T from 'three'
+import {normalView,positionViewDirection,mix,vec3,vec4,diffuseColor,output,smoothstep} from 'three/tsl'
+import {keyView} from './finish.js'
+import * as T from 'three/webgpu'
 import {indexBatch} from './geometry.js'
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 
 const up=new T.Vector3(0,1,0)
 const material=new T.MeshLambertMaterial({vertexColors:true,flatShading:true,side:T.DoubleSide})
-export const cast=new T.MeshPhongMaterial({vertexColors:true,side:T.DoubleSide,specular:0x262533,shininess:33})
+export const cast=new T.MeshPhongNodeMaterial({vertexColors:true,side:T.DoubleSide,specular:0x262533,shininess:33})
 // Keep a soft key on the characters, with cool reflected sky on their
 // silhouettes and warm bounce from the paving under their chins.
-cast.onBeforeCompile=shader=>{
- shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
-  vec3 eye=normalize(vViewPosition);
-  float edge=1.-clamp(dot(normal,eye),0.,1.);
-  float light=dot(normal,directionalLights[0].direction);
-  vec3 bounce=mix(vec3(.77,.8,1.),vec3(1.09,1.04,.97),smoothstep(-.32,.42,light));
-  outgoingLight*=bounce;
-  outgoingLight+=diffuseColor.rgb*vec3(.18,.075,.035)*max(0.,-normal.y);
-  outgoingLight+=mix(vec3(.035,.06,.12),vec3(.37,.34,.23),smoothstep(-.5,.9,normal.y))*edge*edge;
-  #include <opaque_fragment>
- `)
-}
+const edge=normalView.dot(positionViewDirection).saturate().oneMinus()
+const bounce=mix(vec3(.77,.8,1),vec3(1.09,1.04,.97),smoothstep(-.32,.42,normalView.dot(keyView)))
+const reflected=diffuseColor.rgb.mul(vec3(.18,.075,.035)).mul(normalView.y.negate().max(0))
+const rim=mix(vec3(.035,.06,.12),vec3(.37,.34,.23),smoothstep(-.5,.9,normalView.y)).mul(edge).mul(edge)
+cast.outputNode=vec4(output.rgb.mul(bounce).add(reflected).add(rim),1)
 export const unlit=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide})
 
 // Cache primitive templates. A level contains hundreds of copies of the
@@ -37,7 +32,7 @@ export function batch(parent,mat=material){
  const from=new T.Vector3(),to=new T.Vector3(),dir=new T.Vector3()
  const matrix=new T.Matrix4(),color=new T.Color()
  const smooth=mat===cast
- const unshaded=mat===unlit||mat.isShaderMaterial
+ const unshaded=mat===unlit||mat.fragmentNode!=null
  function add(template,col,x,y,z,rotation=identity,size=unitScale){
    const geo=new T.BufferGeometry()
    geo.setAttribute('position',template.attributes.position.clone())

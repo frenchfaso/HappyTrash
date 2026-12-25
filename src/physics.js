@@ -42,8 +42,7 @@ function touches(b,x,y,time){
     case 'kite':
       // Diamond canopy. Its fluttering ribbon is decorative.
       return Math.abs(cx)/w + Math.abs(dy-h*.45)/h <= .71
-    case 'sail':
-    case 'wind': {
+    case 'sail': {
       // The mast and foot are solid. Leave the space below the clew open.
       const mast = w*.18
       if(dy >= h-13-padding || Math.abs(dx-mast) <= padding+2) return true

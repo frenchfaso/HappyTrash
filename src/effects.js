@@ -1,4 +1,5 @@
-import * as T from 'three'
+import {Fn,If,attribute,uv,float,vec2,vec3,vec4,smoothstep,mix,instanceColor} from 'three/tsl'
+import * as T from 'three/webgpu'
 import {point,minPull,power,gravity} from './physics'
 import {isPrecise} from './rules'
 import {prediction} from './simulation'
@@ -8,37 +9,30 @@ import {gelatoModel} from './models'
 // One instanced plane for the entire dotted arc, trail, sparkles and impact.
 export function makeEffects(scene){
  const geo=new T.PlaneGeometry(2,2)
- const mat=new T.ShaderMaterial({
-  transparent:true,depthWrite:false,depthTest:false,
-  vertexShader:`
-  varying vec2 v; varying vec3 tint; varying float shape;
-  void main(){
-   v=position.xy; tint=instanceColor; shape=instanceMatrix[2][2];
-   gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);
-  }`,
-  fragmentShader:`
-  varying vec2 v; varying vec3 tint; varying float shape;
-  void main(){
-   float d=length(v);
-   vec3 col=tint;
-   float a=1.;
-   if(shape<1.5){
-    a=1.-smoothstep(.85,1.,d);
-    col=mix(col,vec3(.006,.064,.125),smoothstep(.59,.79,d));
-   }else if(shape<2.5){
-    a=(1.-smoothstep(.8,1.,d))*smoothstep(.55,.69,d);
-   }else if(shape<3.5){
-    a=1.-smoothstep(.8,1.,pow(abs(v.x),.55)+pow(abs(v.y),.55));
-   }else if(shape<4.5){
-    a=(1.-smoothstep(.81,1.,d))*.85;
-   }else{
-    float falloff=max(0.,1.-d);
-    a=.52*falloff*falloff;
-   }
-   gl_FragColor=vec4(col,a);
-   #include <colorspace_fragment>
-  }`
- })
+ const mat=new T.NodeMaterial()
+ mat.transparent=true
+ mat.depthWrite=mat.depthTest=false
+ const shapes=new T.InstancedBufferAttribute(new Float32Array(128),1)
+ shapes.setUsage(T.DynamicDrawUsage)
+ geo.setAttribute('shape',shapes)
+ mat.fragmentNode=Fn(()=>{
+  const v=uv().mul(2).sub(1),d=v.length()
+  const shape=attribute('shape','float')
+  const col=instanceColor.toVar(),alpha=float(1).toVar()
+  If(shape.lessThan(1.5),()=>{
+   alpha.assign(smoothstep(.85,1,d).oneMinus())
+   col.assign(mix(col,vec3(.006,.064,.125),smoothstep(.59,.79,d)))
+  }).ElseIf(shape.lessThan(2.5),()=>{
+   alpha.assign(smoothstep(.8,1,d).oneMinus().mul(smoothstep(.55,.69,d)))
+  }).ElseIf(shape.lessThan(3.5),()=>{
+   alpha.assign(smoothstep(.8,1,v.abs().pow(.55).dot(vec2(1))).oneMinus())
+  }).ElseIf(shape.lessThan(4.5),()=>{
+   alpha.assign(smoothstep(.81,1,d).oneMinus().mul(.85))
+  }).Else(()=>{
+   alpha.assign(d.oneMinus().max(0).pow(2).mul(.52))
+  })
+  return vec4(col,alpha)
+ })()
  const batch=new T.InstancedMesh(geo,mat,128)
  batch.instanceMatrix.setUsage(T.DynamicDrawUsage)
  batch.frustumCulled=false;batch.renderOrder=500
@@ -51,8 +45,9 @@ export function makeEffects(scene){
  scene.add(...tokens,batch)
  function fx(x,y,r,col,shape=1,angle=0,stretch=1){
   if(r<=0||batch.count>=128)return
-  transform.position.set(x,-y,0);transform.scale.set(r,r*stretch,shape);transform.rotation.z=angle
+  transform.position.set(x,-y,0);transform.scale.set(r,r*stretch,1);transform.rotation.z=angle
   transform.updateMatrix()
+  shapes.setX(batch.count,shape)
   batch.setMatrixAt(batch.count,transform.matrix)
   batch.setColorAt(batch.count++,color.setHex(col))
  }
@@ -161,6 +156,7 @@ export function makeEffects(scene){
  fx(x+Math.cos(a)*(26+32*k),y+Math.sin(a)*(26+32*k),12*(1-k),0xfff2ae,3,a)
  }
  }
+ shapes.needsUpdate=true
  batch.instanceMatrix.needsUpdate=true
  if(batch.instanceColor)batch.instanceColor.needsUpdate=true
  }

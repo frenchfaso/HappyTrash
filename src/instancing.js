@@ -1,26 +1,18 @@
-import * as T from 'three'
+import {uv,vec4} from 'three/tsl'
+import * as T from 'three/webgpu'
 
 // One draw for the contact shadows, one for the sling and release streaks.
 // Keep depth, blending and colour identical to the separate meshes.
 export function makeInstances(scene,tilt){
   const transform=new T.Object3D(),tint=new T.Color()
   const bands=new T.InstancedMesh(new T.CylinderGeometry(1,1,1,12),new T.MeshBasicMaterial(),17)
-  const shadows=new T.InstancedMesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
-    transparent:true,depthWrite:false,
-    vertexShader:`
-    varying vec2 v;
-    void main(){
-      v=uv*2.-1.;
-      gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);
-    }`,
-    fragmentShader:`
-    varying vec2 v;
-    void main(){
-      float r=dot(v,v);
-      float a=.31*exp(-3.9*r)+.39*exp(-11.*r);
-      gl_FragColor=vec4(.065,.027,.099,a);
-    }`
-  }),20)
+  const mat=new T.NodeMaterial()
+  mat.transparent=true
+  mat.depthWrite=false
+  const v=uv().mul(2).sub(1),r=v.dot(v)
+  const opacity=r.mul(-3.9).exp().mul(.31).add(r.mul(-11).exp().mul(.39))
+  mat.fragmentNode=vec4(.065,.027,.099,opacity)
+  const shadows=new T.InstancedMesh(new T.PlaneGeometry(2,2),mat,20)
   for(const mesh of [bands,shadows]){
     mesh.frustumCulled=false
     mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)

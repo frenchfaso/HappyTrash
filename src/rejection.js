@@ -1,4 +1,4 @@
-// One timeline for WebGL and Canvas. The shot has already been scored.
+// The shot has already been scored.
 // Use game time so pausing also freezes the spit and the recoil.
 export const spitAt=.46
 const clamp=t=>Math.max(0,Math.min(1,t))

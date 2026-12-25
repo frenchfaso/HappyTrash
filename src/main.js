@@ -77,7 +77,6 @@ function home(){
  ui.innerHTML=`<div class="bar"><span class="place">${icon('pin')} Nago-Torbole</span><i class="spacer"></i><button data-id="language" aria-label="${tr('language')}" title="${tr('language')}">${lang.toUpperCase()}</button>${audioButtons()}</div>
  ${logo}
  <small class="version">${ui.dataset.version}</small>
- <div class="bins center">${[0,1,2,3,4].map(i=>`<img alt="" style="rotate:${(i-2)*5}deg;animation-delay:-${i*.6}s" src="${bin(i)}">`).join('')}</div>
  <div class="actions center">${playBtn()}<div class="row">${btn('levels',tr('levels'),'map')}<button data-id="help" class="round" aria-label="${tr('help')}">?</button></div></div>`
  audioState()
 }
@@ -320,7 +319,7 @@ document.querySelector('.turn').innerHTML=`${logo}
 language()
 window.addEventListener('resize',()=>{
  landscape()
- // Resizing clears the WebGL framebuffer, even behind a frozen panel.
+ // Resizing clears the framebuffer, even behind a frozen panel.
  if(!portrait.matches&&(screen==='pause'||screen==='end'||(screen==='guidePanel'&&fromPause)))render(g)
 })
 const applyUpdate=import.meta.env.PROD&&import.meta.env.MODE!=='offline'

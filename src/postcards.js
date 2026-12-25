@@ -1,8 +1,8 @@
 import {colors} from './art.js'
 import {groundY,slingY,slingX} from './physics.js'
 
-// Normalized silhouettes shared by the map postcards and Canvas fallback.
-export const props={
+// Normalized silhouettes for the level previews.
+const props={
  post:`<path fill="#ad5b2c" d="M12 98V7Q50 2 88 7V98Z"/><path fill="#ed9849" d="M26 8H42V97H26Z" stroke="none"/>
  <path fill="#643621" d="M7 3H93V12H7Z"/><path d="M9 19H91M9 23H91" stroke="#ffe0a2"/>
  <ellipse cx="50" cy="50" rx="38" ry="13" fill="none" stroke="#ff422d" stroke-width="11"/><path d="M50 32V42M50 58V68" stroke="white" stroke-width="12"/>`,

@@ -1,6 +1,6 @@
 import {indexBatch} from './geometry.js'
 import {studioPaint,finishFor} from './finish.js'
-import * as T from 'three'
+import * as T from 'three/webgpu'
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 
 // Bake rigid parts into a single coloured mesh and a silhouette, keeping
@@ -55,7 +55,7 @@ export function batchModel(root,shared=root.userData.lid?binParts.body:null){
    for(let i=0;i<n;i++)mat.color.toArray(colors,3*i)
    geometry.setAttribute('color',new T.BufferAttribute(colors,3))
    const surface=m.userData.finish??finishFor(mat.color.getHex())
-   geometry.setAttribute('finishId',new T.BufferAttribute(new Uint8Array(n).fill(surface),1))
+   geometry.setAttribute('finishId',new T.BufferAttribute(new Float32Array(n).fill(surface),1))
    paint??=studioPaint()
    mat=paint
   }

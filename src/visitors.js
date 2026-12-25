@@ -1,4 +1,4 @@
-import * as T from 'three'
+import * as T from 'three/webgpu'
 import {batch,cast,unlit} from './scenery.js'
 
 const cream=0xfffbe6,navy=0x162d50,lemon=0xffd130,coral=0xff394b,aqua=0x05cccc

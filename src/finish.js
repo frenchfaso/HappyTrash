@@ -1,4 +1,10 @@
-import * as T from 'three'
+import {
+ Fn, If, abs, add, attribute, cameraViewMatrix, clamp, diffuseColor,
+ dot, exp, float, int, max, mix, mul, normalView,
+ normalize, output, positionGeometry, positionViewDirection, pow, reflect, select, sin,
+ smoothstep, sub, uniform, vec2, vec3, vec4
+} from 'three/tsl'
+import * as T from 'three/webgpu'
 
 // One shader per batch. Surface response travels with the vertices, even
 // after the handle, fasteners, enamel and timber have been merged.
@@ -10,79 +16,84 @@ export function finishFor(color){
  if([0xb3632c,0xd67a2e,0x793f2a,0x9f4d28,0xd88a4e,0xa45424].includes(color))return timber
  return satin
 }
-export function studioPaint(){
- const mat=new T.MeshToonMaterial({vertexColors:true})
- mat.name='Lakeside enamel'
- mat.onBeforeCompile=shader=>{
- shader.vertexShader='attribute float finishId; varying float surfaceId; varying vec3 localPos;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
- #include <begin_vertex>
- surfaceId=finishId;
- localPos=position;
- `)
- shader.fragmentShader='varying float surfaceId; varying vec3 localPos;\n'+shader.fragmentShader
- .replace('#include <gradientmap_pars_fragment>',`
- vec3 getGradientIrradiance(vec3 n,vec3 l){
-   float d=dot(n,l);
-   float wrap=smoothstep(-.55,.97,d);
-   float ramp=.055+.68*wrap+.20*smoothstep(-.03,.12,d)+.12*smoothstep(.72,.93,d);
-   return mix(vec3(.64,.74,1.),vec3(1.,.98,.91),wrap)*ramp;
- }
- `)
- .replace('#include <opaque_fragment>',`
- vec3 P=localPos;
- int surface=int(surfaceId+.5);
- vec3 V=geometryViewDir, N=geometryNormal;
- vec3 L=normalize(directionalLights[0].direction);
- float edge=1.-clamp(dot(N,V),0.,1.);
- vec3 R=reflect(-V,N);
- float h=max(0.,dot(N,normalize(L+V)));
- float sky=smoothstep(-.18,.74,R.y);
- float gloss=.33;
- float ao=1.;
- if(surface==1||surface==5||surface==6)gloss=.75;
- if(surface==2)gloss=.11;
- if(surface==3||surface==7){
-   vec3 reflected=mix(vec3(.20,.25,.40),vec3(1.48,1.57,1.66),smoothstep(.0,.13,R.y));
-   reflected+=.83*exp(-abs(R.y+.21)*12.)+.56*smoothstep(.70,.80,abs(R.x));
-   outgoingLight=mix(outgoingLight,diffuseColor.rgb*reflected,surface==3?.63:.36);
-   gloss=1.;
- }
- if(surface==4){
-   float b=P.x+.75*P.z+1.3*sin(P.y*.125+P.x*.07)+.6*sin(.25*P.y);
-   float grain=.5+.5*sin(b*1.83+sin(b*.95)*2.);
-   outgoingLight*=vec3(1.,.97,.91)*(.96+.09*grain-.16*pow(grain,6.));
-   gloss=.19;
- }
- if(surface==5){
-   float u=P.x/(35.16+.083*P.y);
-   float side=smoothstep(.55,1.,abs(u));
-   ao=(1.-.44*smoothstep(29.,46.,P.y))*(.74+.26*smoothstep(-49.,-12.,P.y));
-   outgoingLight*=mix(vec3(.76,.67,.83),vec3(1.25,1.19,1.04),smoothstep(-52.,29.,P.y));
-   outgoingLight*=1.-.17*side;
-   // Long soft reflections of the sky on the convex face.
-   vec2 lines=(vec2(u)+vec2(.775,-.815))*vec2(13.,22.);
-   float strip=dot(exp(-lines*lines),vec2(1.,.55));
-   outgoingLight+=strip*vec3(.29,.34,.38)*smoothstep(-42.,28.,P.y);
-   outgoingLight+=.07*vec3(.85,.96,1.)*smoothstep(.26,.9,-u);
- }
- if(surface==6){
-   ao=.78+.22*smoothstep(0.,15.,P.z);
-   outgoingLight*=.92+.32*smoothstep(0.,65.,P.z);
- }
+const enamelLight = Fn(([light, base, P, V, N, L, surfaceId]) => {
+ const outgoingLight = light.toVar()
+ const surface = int(surfaceId.add(.5))
+ const edge = sub(1, clamp(dot(N, V), 0, 1))
+ const R = reflect(V.negate(), N)
+ const h = max(0, dot(N, normalize(L.add(V))))
+ const sky = smoothstep(-.18, .74, R.y)
+ const gloss = float(.33).toVar()
+ const ao = float(1).toVar()
+ If(surface.equal(enamel).or(surface.equal(binWall)).or(surface.equal(binLid)), () => {
+  gloss.assign(.75)
+ })
+ If(surface.equal(rubber), () => {
+  gloss.assign(.11)
+ })
+ If(surface.equal(alloy).or(surface.equal(foil)), () => {
+  const reflected = mix(vec3(.20, .25, .40), vec3(1.48, 1.57, 1.66), smoothstep(.0, .13, R.y)).toVar()
+  reflected.addAssign(mul(.83, exp(abs(R.y.add(.21)).negate().mul(12))).add(mul(.56, smoothstep(.70, .80, abs(R.x)))))
+  outgoingLight.assign(mix(outgoingLight, base.mul(reflected), select(surface.equal(alloy), .63, .36)))
+  gloss.assign(1)
+ })
+ If(surface.equal(timber), () => {
+  const b = P.x.add(mul(.75, P.z)).add(mul(1.3, sin(P.y.mul(.125).add(P.x.mul(.07))))).add(mul(.6, sin(mul(.25, P.y))))
+  const grain = add(.5, mul(.5, sin(b.mul(1.83).add(sin(b.mul(.95)).mul(2)))))
+  outgoingLight.mulAssign(vec3(1, .97, .91).mul(add(.96, mul(.09, grain)).sub(mul(.16, pow(grain, 6)))))
+  gloss.assign(.19)
+ })
+ If(surface.equal(binWall), () => {
+  const u = P.x.div(add(35.16, mul(.083, P.y)))
+  const side = smoothstep(.55, 1, abs(u))
+  ao.assign(sub(1, mul(.44, smoothstep(29, 46, P.y))).mul(add(.74, mul(.26, smoothstep(-49, -12, P.y)))))
+  outgoingLight.mulAssign(mix(vec3(.76, .67, .83), vec3(1.25, 1.19, 1.04), smoothstep(-52, 29, P.y)))
+  outgoingLight.mulAssign(sub(1, mul(.17, side)))
+  // Long soft reflections of the sky on the convex face.
+  const lines = vec2(u).add(vec2(.775, -.815)).mul(vec2(13, 22))
+  const strip = dot(exp(lines.negate().mul(lines)), vec2(1, .55))
+  outgoingLight.addAssign(strip.mul(vec3(.29, .34, .38)).mul(smoothstep(-42, 28, P.y)))
+  outgoingLight.addAssign(mul(.07, vec3(.85, .96, 1)).mul(smoothstep(.26, .9, u.negate())))
+ })
+ If(surface.equal(binLid), () => {
+  ao.assign(add(.78, mul(.22, smoothstep(0, 15, P.z))))
+  outgoingLight.mulAssign(add(.92, mul(.32, smoothstep(0, 65, P.z))))
+ })
  // Narrow lacquer edge and warm ground bounce keep saturated props
  // legible against both the blue morning water and the evening sky.
- if(surface==5||surface==6){
-   float lip=smoothstep(.72,.99,edge)*smoothstep(-.4,.42,N.y);
-   outgoingLight+=vec3(.39,.46,.54)*lip;
-   outgoingLight+=diffuseColor.rgb*vec3(.23,.095,.044)*max(0.,-N.y);
+ If(surface.equal(binWall).or(surface.equal(binLid)), () => {
+  const lip = smoothstep(.72, .99, edge).mul(smoothstep(-.4, .42, N.y))
+  outgoingLight.addAssign(vec3(.39, .46, .54).mul(lip))
+  outgoingLight.addAssign(base.mul(vec3(.23, .095, .044)).mul(max(0, N.y.negate())))
+ })
+ const rim = edge.mul(edge).mul(add(.23, mul(.77, sky)))
+ const softbox = vec3(.65, .86, 1).mul(sky).mul(.045).add(vec3(1, .97, .85).mul(mul(.12, pow(h, 13)).add(mul(.73, pow(h, 74))))).toVar()
+ softbox.addAssign(vec3(.75, .91, 1).mul(rim).mul(.60))
+ softbox.addAssign(vec3(1, .81, .49).mul(pow(max(dot(N, normalize(vec3(.62, -.69, .32))), 0), 8)).mul(.095))
+ outgoingLight.assign(outgoingLight.mul(ao).add(softbox.mul(gloss).mul(ao)))
+ return outgoingLight
+})
+
+// Share the view-space key direction between the enamel and the passers-by.
+export const keyDirection=uniform(new T.Vector3())
+export const keyView=cameraViewMatrix.mul(vec4(keyDirection,0)).xyz.normalize()
+
+class EnamelMaterial extends T.MeshToonNodeMaterial{
+ setupLightingModel(){
+  const model=super.setupLightingModel()
+  model.direct=({lightDirection,lightColor,reflectedLight})=>{
+   const d=normalView.dot(lightDirection)
+   const wrap=smoothstep(-.55,.97,d)
+   const ramp=wrap.mul(.68).add(.055).add(smoothstep(-.03,.12,d).mul(.20)).add(smoothstep(.72,.93,d).mul(.12))
+   const shade=mix(vec3(.64,.74,1),vec3(1,.98,.91),wrap)
+   reflectedLight.directDiffuse.addAssign(diffuseColor.rgb.mul(lightColor).mul(shade).mul(ramp).div(Math.PI))
+  }
+  return model
  }
- float rim=edge*edge*(.23+.77*sky);
- vec3 softbox=vec3(.65,.86,1.)*sky*.045+vec3(1.,.97,.85)*(.12*pow(h,13.)+.73*pow(h,74.));
- softbox+=vec3(.75,.91,1.)*rim*.60;
- softbox+=vec3(1.,.81,.49)*pow(max(dot(N,normalize(vec3(.62,-.69,.32))),0.),8.)*.095;
- outgoingLight=outgoingLight*ao+softbox*gloss*ao;
- #include <opaque_fragment>
- `)
- }
+}
+export function studioPaint(){
+ const mat=new EnamelMaterial({vertexColors:true})
+ mat.name='Lakeside enamel'
+ mat.outputNode=vec4(enamelLight(output.rgb,diffuseColor.rgb,positionGeometry,positionViewDirection,normalView,keyView,attribute('finishId','float')),1)
  return mat
 }
