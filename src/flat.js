@@ -50,7 +50,10 @@ export function render(g){
  ctx.scale(zoom,zoom)
  ctx.translate(-cx,-cy)
  const h=(s.w+6)/.81,lip=494-s.w
- if(!g.collected)draw(gelatoIcon,...s.gelato,39,50,reduced.matches?0:Math.cos(time*3)*.14)
+ for(let i=0;i<s.gelatos.length;i++){
+  if(g.collected&(1<<i)||(!g.ball&&flying&&t>=g.path.gelatoAt[i]))continue
+  draw(gelatoIcon,...s.gelatos[i],36,46,reduced.matches?0:Math.cos(time*3-i*.65)*.14)
+ }
  for(const b of s.blocks){
  draw(obstacles[b[5]],b[0]+b[2]/2,top(b,time)+b[3]/2,b[2],b[3])
  }

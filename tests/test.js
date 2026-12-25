@@ -82,7 +82,7 @@ for(const [i,stage] of stages.entries()){
  if(block)reached.add(block)
  if(hit>=0){
  if(Math.abs(x-xs[hit])<=s.w*.14)counts[hit]++
- if(gelatoAt!==null)bonuses++
+ if(xs===positions[0]?gelatoAt.every(Number.isFinite):gelatoAt.some(Number.isFinite))bonuses++
  }
  }
  assert.ok(counts.every(n=>n>0),JSON.stringify({start,xs,counts}))
@@ -95,9 +95,9 @@ console.log('15 levels, precision shots, gelato cones across 24 phases, reachabl
 const g={stage:{...stages[0]},items:deck(stages[0],trash),index:0,hits:0,streak:0,points:0,collected:false}
 for(const [i,x] of stages[0].stops.entries()){
  assert.equal(g.stage.xs[0],x)
- g.path={hit:i===0?-1:0,x,gelatoAt:.5}
+ g.path={hit:i===0?-1:0,x,gelatoAt:[.5,Infinity,Infinity]}
  scoreShot(g)
- assert.equal(g.bonus,i===1)
+ assert.equal(g.bonus,i===1?1:0)
  assert.equal(g.points,[0,350,525][i])
  assert.equal(rating(g),i===2?2:0)
  if(i===2)break
@@ -111,12 +111,30 @@ for(const [i,x] of stages[0].stops.entries()){
 assert.equal(stages[0].xs[0],stages[0].stops[0])
 assert.equal(rating({...g,hits:3}),3)
 assert.equal(rating({stage:stages[13],items:deck(stages[13],trash),hits:7}),1)
+// A partial trail can be finished across shots. Repeated and missed
+// crossings must never be banked twice.
+const partial={stage:stages[0],items:[trash[0]],index:0,hits:0,streak:0,points:0,collected:0}
+for(const [hit,times,count,mask] of [
+ [0,[.1,Infinity,.5],2,5],
+ [-1,[.1,.3,.5],0,5],
+ [0,[.1,.3,.5],1,7],
+ [0,[.1,.3,.5],0,7]
+]){
+ partial.path={hit,x:540,gelatoAt:times}
+ scoreShot(partial)
+ assert.equal(partial.bonus,count)
+ assert.equal(partial.collected,mask)
+}
+const stored=restore({leaves:[1]})
+recordResult(stored,0,3,1000,3)
+recordResult(stored,0,1,100,1)
+assert.equal(restore(stored).leaves[0],3)
 console.log('Sequences, stars, one-time bonus, accuracy, streaks and first-level retry verified.')
 
 // Only a wrong category gets a return arc. It cannot score a second hit.
 for(const stage of stages.slice(1))for(const hit of stage.xs.keys()){
  const item=trash.find(o=>o.id!==hit)
- const shot={items:[item],index:0,stage,hits:0,points:100,streak:1,phase:'result',path:{hit,x:stage.xs[hit],gelatoAt:.2}}
+ const shot={items:[item],index:0,stage,hits:0,points:100,streak:1,phase:'result',path:{hit,x:stage.xs[hit],gelatoAt:[.2]}}
  scoreShot(shot)
  const pose=delay=>rejection({...shot,delay})
  assert.equal(pose(.2).item,null)
@@ -129,7 +147,7 @@ for(const stage of stages.slice(1))for(const hit of stage.xs.keys()){
  assert.equal(shot.streak,0)
  assert.equal(shot.points,100)
  assert.equal(shot.hits,0)
- assert.equal(shot.bonus,false)
+ assert.equal(shot.bonus,0)
  assert.equal(rejection({...shot,correct:true}),null)
  assert.equal(rejection({...shot,phase:'aim'}),null)
  for(const hit of [-1,-2,-3])assert.equal(rejection({...shot,hit}),null)
@@ -227,13 +245,13 @@ for(const s of stages){
  assert.equal(game.ball,false)
  swapBall(game)
  game.phase='result'
- game.path={hit:block?-2:0,block,gelatoAt:.15}
+ game.path={hit:block?-2:0,block,gelatoAt:[.15]}
  scoreShot(game)
  assert.equal(game.cleared,!!block)
  assert.deepEqual(game.stage.blocks,s.blocks.filter(b=>b!==block))
  assert.equal(game.points,100)
  assert.equal(game.streak,1)
- assert.equal(game.bonus,false)
+ assert.equal(game.bonus,0)
  assert.equal(spareBonus(game),0)
  assert.equal(rating(game),stars)
  nextShot(game)
@@ -274,9 +292,12 @@ for(let step=0;step<24;step++){
  game.path=trace(stage,38,90,time)
  assert.equal(game.path.block?.[5],'kite')
  scoreShot(game)
- assert.equal(game.cleared,false)
- assert.equal(stage.blocks.length,2)
- stage.blocks.shift()
+ assert.equal(game.cleared,true)
+ assert.equal(stage.blocks.length,1)
+ assert.equal(game.earned,0)
+ assert.equal(game.ballUsed,undefined)
+ assert.equal(trace(stage,38,90,time).block,null)
+ stage.blocks=[game.path.block]
  assert.ok(canSwap(game))
  swapBall(game)
  scoreShot(game)

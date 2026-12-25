@@ -17,7 +17,7 @@ export function restore(saved){
   legacyScene=saved.legacyScene
  }
  // Keep the original collectible key so previous saves award the same cones.
- return {best,records:read('records',Number.MAX_SAFE_INTEGER),leaves:read('leaves',1),legacyScene}
+ return {best,records:read('records',Number.MAX_SAFE_INTEGER),leaves:read('leaves',3),legacyScene}
 }
 export function available({best,legacyScene},i){
  return !!stages[i]&&!!(best[i]||best[i-1]||(i%perScene===0&&stages[i].scene<=legacyScene))
@@ -36,7 +36,7 @@ export function recordResult(progress,level,stars,points,collected){
  if(stars>0){
   best[level]=Math.max(stars,best[level])
   records[level]=Math.max(points,records[level])
-  if(collected)leaves[level]=1
+  leaves[level]=Math.max(leaves[level],Number(collected)||0)
  }
  const next=nextOpen(progress)
  const final=stars>0&&next<0&&(firstGap>=0||level===stages.length-1)

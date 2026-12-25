@@ -62,21 +62,21 @@ function touches(b,x,y,time){
 // Only curved or moving silhouettes and the gelato need local sampling.
 // Clip to the X interval, reject arcs outside the vertical envelope,
 // then refine the first contact to within 1/240/128 second.
-function firstContact(b,stage,vx,vy,start,limit){
-  const left = b ? b[0]-padding : stage.gelato[0]-gelatoRadius
-  const right = b ? b[0]+b[2]+padding : stage.gelato[0]+gelatoRadius
+function firstContact(b,cone,vx,vy,start,limit){
+  const left = b ? b[0]-padding : cone[0]-gelatoRadius
+  const right = b ? b[0]+b[2]+padding : cone[0]+gelatoRadius
   let lo = Math.max(0,(left-slingX)/vx)
   const hi = Math.min(limit,(right-slingX)/vx)
   if(lo > hi) return Infinity
-  const low = b ? b[1]-b[4]-padding : stage.gelato[1]-gelatoRadius
-  const high = b ? b[1]+b[3]+b[4]+padding : stage.gelato[1]+gelatoRadius
+  const low = b ? b[1]-b[4]-padding : cone[1]-gelatoRadius
+  const high = b ? b[1]+b[3]+b[4]+padding : cone[1]+gelatoRadius
   const apex = Math.max(lo,Math.min(hi,vy/gravity))
   if(height(vy,apex)>high || Math.max(height(vy,lo),height(vy,hi))<low) return Infinity
 
   function inside(t){
     const x = slingX+vx*t, y = height(vy,t)
     if(b) return touches(b,x,y,start+t)
-    const dx = x-stage.gelato[0], dy = y-stage.gelato[1]
+    const dx = x-cone[0], dy = y-cone[1]
     return dx*dx + dy*dy <= gelatoRadius*gelatoRadius
   }
   if(inside(lo)) return lo
@@ -119,7 +119,7 @@ export function trace(stage,u,v,start=0){
     }
   }
   for(const candidate of stage.blocks){
-    const contact = firstContact(candidate,stage,vx,vy,start+releaseDelay,t)
+    const contact = firstContact(candidate,null,vx,vy,start+releaseDelay,t)
     if(contact <= t){
       hit = obstacle
       block = candidate
@@ -127,8 +127,8 @@ export function trace(stage,u,v,start=0){
       side = -1
     }
   }
-  const gelato = firstContact(null,stage,vx,vy,start,t)
-  return {hit,t,x:slingX+vx*t,y:height(vy,t),gelatoAt:gelato<=t ? gelato : null,block,side,
+  const gelatoAt = stage.gelatos.map(cone=>firstContact(null,cone,vx,vy,start,t))
+  return {hit,t,x:slingX+vx*t,y:height(vy,t),gelatoAt,block,side,
           floor:hit===miss && t===floorTime}
 }
 

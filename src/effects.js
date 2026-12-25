@@ -46,8 +46,9 @@ export function makeEffects(scene){
  batch.setColorAt(0,color)
  batch.instanceColor.setUsage(T.DynamicDrawUsage)
  const sample=[0,0]
- const token=batchModel(gelatoModel())
- scene.add(token,batch)
+ const first=batchModel(gelatoModel())
+ const tokens=[first,first.clone(),first.clone()]
+ scene.add(...tokens,batch)
  function fx(x,y,r,col,shape=1,angle=0,stretch=1){
   if(r<=0||batch.count>=128)return
   transform.position.set(x,-y,0);transform.scale.set(r,r*stretch,shape);transform.rotation.z=angle
@@ -64,21 +65,23 @@ export function makeEffects(scene){
   }
  }
  return (g,reject)=>{
- if(!g){batch.visible=token.visible=false;return}
+ if(!g){batch.visible=false;for(const token of tokens)token.visible=false;return}
  batch.visible=true
  const {time,phase,t,stage:s,aim:[u,v]}=g
  batch.count=0
- const [lx,ly]=s.gelato
- const catching=!g.ball&&phase==='flight'&&g.path.gelatoAt!==null&&t>=g.path.gelatoAt
- token.visible=!g.collected&&!catching
- if(token.visible){
- token.position.set(lx,-ly+Math.sin(time*3)*3,0);token.rotation.set(.08,Math.sin(time*2)*.44,Math.cos(time*3)*.14)
- token.scale.setScalar(1.05+Math.sin(time*4)*.06)
- fx(lx,ly,44,0xffdd13,5)
- fx(lx+18,ly-15,7+Math.sin(time*4)*6,0xfffeea,3)
- fx(lx-18,ly+8,6-Math.sin(time*4)*5,0xfff6a0,3)
+ for(let i=0;i<s.gelatos.length;i++){
+  const [lx,ly]=s.gelatos[i],token=tokens[i],wave=time*3-i*.65
+  const catching=!g.ball&&phase==='flight'&&t>=g.path.gelatoAt[i]
+  token.visible=!(g.collected&(1<<i))&&!catching
+  if(g.collected&(1<<i))continue
+  if(catching){bloom(lx,ly,t-g.path.gelatoAt[i],8);continue}
+  token.position.set(lx,-ly+Math.sin(wave)*3,0)
+  token.rotation.set(.08,Math.sin(time*2)*.44,Math.cos(wave)*.14)
+  token.scale.setScalar(.94+Math.sin(wave)*.05)
+  fx(lx,ly,41,0xffdd13,5)
+  fx(lx+18,ly-15,7+Math.sin(wave)*5,0xfffeea,3)
+  fx(lx-18,ly+8,6-Math.sin(wave)*4,0xfff6a0,3)
  }
- if(catching&&!g.collected)bloom(lx,ly,t-g.path.gelatoAt,10)
  if(phase==='aim'&&u>=minPull){
  const arc=prediction(g)
  const sampleCount=Math.ceil(arc.t*(u+v+35)*.11)

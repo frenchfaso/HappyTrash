@@ -201,10 +201,8 @@ export function render(g){
  const o=use('prop'+g.level+':'+b[0],()=>obstacle(type,b[2],b[3]),b[0]+b[2]/2,top(b,time)+b[3]/2)
  const kite=type==='kite'
  const breeze=reduced.matches?0:Math.sin(time*3)
- const struck=kite&&result&&g.path.block===b&&!reduced.matches
- const kick=struck?Math.sin(23*g.delay)*Math.exp(-5*g.delay):0
- o.rotation.set(.05+(kite?.125*breeze:0),-.13+(kite?.2*Math.cos(time*2.7):type==='sail'?.044*breeze:0),kite?.145*breeze-.41*kick:type==='ring'&&!reduced.matches?time*.7:0)
- if(kite)o.userData.tail.rotation.z=reduced.matches?0:.31*breeze-.09*Math.sin(time*5.4)+.48*kick
+ o.rotation.set(.05+(kite?.125*breeze:0),-.13+(kite?.2*Math.cos(time*2.7):type==='sail'?.044*breeze:0),kite?.145*breeze: type==='ring'&&!reduced.matches?time*.7:0)
+ if(kite)o.userData.tail.rotation.z=reduced.matches?0:.31*breeze-.09*Math.sin(time*5.4)
  if(b[1]+b[3]===494)instances.shadow(b[0]+b[2]/2,494,b[2]*.55)
  }
  const reject=rejection(g,reduced.matches)

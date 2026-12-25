@@ -22,7 +22,7 @@ export function launch(g){
   g.preview=null
   g.phase='flight'
   g.t=-releaseDelay
-  g.gelatoSound=false
+  g.gelatoSound=g.collected
   return true
 }
 
@@ -32,9 +32,11 @@ export function advance(g,dt,events){
   g.time+=dt
   if(g.phase==='flight'){
     g.t+=dt
-    if(!g.ball&&!g.collected&&!g.gelatoSound&&g.path.gelatoAt!==null&&g.t>=g.path.gelatoAt){
-      g.gelatoSound=true
-      events.gelato()
+    if(!g.ball)for(let i=0;i<g.path.gelatoAt.length;i++){
+      if(!(g.gelatoSound&(1<<i))&&g.t>=g.path.gelatoAt[i]){
+        g.gelatoSound|=1<<i
+        events.gelato(i)
+      }
     }
     if(g.t<g.path.t)return
     g.delay=g.t-g.path.t

@@ -29,8 +29,8 @@ for(const age of [0,.025,.05,.1,.2,.3,.4,.48]){
 }
 const shot=trace(stage,40,90)
 near(shot.y,rimY(stage,0))
-assert.ok(shot.gelatoAt<shot.t)
-near(Math.hypot(...point(40,90,shot.gelatoAt).map((x,i)=>x-stage.gelato[i])),33,.03)
+assert.ok(shot.gelatoAt.every(t=>t<shot.t))
+near(Math.hypot(...point(40,90,shot.gelatoAt[0]).map((x,i)=>x-stage.gelatos[0][i])),33,.03)
 assert.equal(trace(stages[1],69,90).hit,1)
 assert.equal(trace(stages[2],20,90).hit,obstacle)
 assert.equal(trace(stages[6],14,90).block[5],'board')
@@ -58,10 +58,10 @@ for(const fps of [15,30,60,90,120,144]){
   const events={gelato:()=>seen.push('gelato'),land:()=>seen.push('land'),ready:()=>seen.push('ready'),finish:()=>seen.push('finish')}
   launch(g)
   for(let i=0;i<fps*3;i++)advance(g,1/fps,events)
-  assert.deepEqual(seen,['gelato','land','ready'])
+  assert.deepEqual(seen,['gelato','gelato','gelato','land','ready'])
   assert.equal(g.index,1)
   assert.equal(g.hits,1)
-  assert.equal(g.points,350)
+  assert.equal(g.points,750)
   near(g.loaded,releaseDelay+shot.t+.96)
   near(g.time,3)
 }
@@ -99,7 +99,7 @@ for(const [i,s] of stages.entries()){
    const path=trace(g.stage,u,v,g.time)
    if(path.hit!==item.id)continue
    aim=[u,v]
-   if(g.collected||path.gelatoAt!==null)break search
+   if(g.collected===7||path.gelatoAt.every(Number.isFinite))break search
   }
   assert.ok(aim)
   g.aim=aim
@@ -107,12 +107,12 @@ for(const [i,s] of stages.entries()){
   for(let f=0;f<240&&!done&&g.phase!=='aim';f++)advance(g,1/60,events)
   shots++
  }
- assert.ok(done&&g.collected)
+ assert.ok(done&&g.collected===7)
  assert.equal(g.stage.blocks.length,s.blocks.length)
  campaign.best[i]=rating(g)
 }
 assert.equal(campaign.best.reduce((a,b)=>a+b),45)
-console.log('Campaign completed in',shots,'shots with 45 stars and 15 gelato cones without the beach ball.')
+console.log('Campaign completed in',shots,'shots with 45 stars and 45 gelato cones without the beach ball.')
 
 // A phone player should have a real window for the drag, not just a
 // single exact coordinate. Check all nine neighbours at 1 CSS pixel spacing.

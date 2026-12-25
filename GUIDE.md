@@ -8,7 +8,7 @@ The top bar shows your progress toward the goal, your score and the shots left. 
 
 From level 3, tap the beach ball or press B to swap it in or out. It can remove one obstacle, even a moving kite. Launching it uses it up, even on a miss. It costs no regular shots, keeps your streak alive and cannot collect the cone. Finish without using it for 150 bonus points. It never affects your stars.
 
-Each correct throw earns 100 points. A precise hit adds 50. Consecutive hits add 25 more per throw, up to 100. Pass through the triple-scoop gelato cone and hit the right bin in the same shot for 200 extra points once per level. Finish the level to keep the cone.
+Each correct throw earns 100 points. A precise hit adds 50. Consecutive hits add 25 more per throw, up to 100. Follow the arc of three gelato cones and hit the right bin. Each new cone on that shot earns 200 points. Miss and the cones come back. Win the level to save your best cone count. Both trash and the beach ball can knock down a kite.
 
 ## Check your version
 

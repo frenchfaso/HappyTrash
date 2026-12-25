@@ -1,4 +1,5 @@
 import './style.css'
+import {celebrate} from './confetti'
 import {watchUpdates} from './updates'
 import {postcard} from './postcards'
 import {restore,available,perScene,recordResult,maxStars,nextOpen as firstMissing} from './progress.js'
@@ -11,7 +12,7 @@ import {beginDrag,updateDrag,clampAim} from './aim'
 import {impactSpeed} from './physics'
 import {render,showScene,menu3D,sampleFrame} from './scene'
 import {options,unlock,fx,theme,impact} from './audio'
-import {sparePoints,spareBonus,canReachGoal,swapBall,canSwap,stages,deck,rating} from './rules'
+import {coneCount,sparePoints,spareBonus,canReachGoal,swapBall,canSwap,stages,deck,rating} from './rules'
 import {icon,btn,stars,route,guideHand} from './badges'
 
 const ui=document.querySelector('main'),world=document.querySelector('#world')
@@ -94,7 +95,8 @@ function languageMenu(){
  }).join('')
  panel('languages',tr('language'),`<div class="languageGrid">${buttons}</div>`,homeBtn())
 }
-const tallies=()=>`<span class="tally">${icon('star')} ${total()} / ${maxStars}</span><span class="tally">${gelato} ${cones.filter(Boolean).length} / ${stages.length}</span>`
+const coneRow=n=>n?'<i class="coneRow">'+gelato.repeat(n)+'</i>':''
+const tallies=()=>`<span class="tally">${icon('star')} ${total()} / ${maxStars}</span><span class="tally">${gelato} ${cones.reduce((sum,n)=>sum+n,0)} / ${stages.length*3}</span>`
 function levels(){
  if(screen==='pause'||screen==='end'){
   world.removeAttribute('aria-label')
@@ -112,7 +114,7 @@ function chapter(scene){
   return `<button data-id="l${i}" class="challenge ${i===nextOpen()?'gold':''}" ${locked?'disabled':''}
    aria-label="${levelTitle(i)} · ${tr('hits')} ${s.goal}/${s.shots} · ★ ${best[i]}/3">
    <b>${i+1}</b>${postcard(s)}${locked?icon('lock'):stars(best[i])}
-   <span>${icon('target')} ${s.goal}/${s.shots}</span>${cones[i]?gelato:''}</button>`
+   <span>${icon('target')} ${s.goal}/${s.shots}</span>${coneRow(cones[i])}</button>`
  }).join('')
  panel('chapter',place(scene),`<div class="challenges">${cards}</div>`,btn('levels',tr('back'),'map'))
 }
@@ -142,16 +144,11 @@ function pause(){
  ${records[g.level]?`<small>${tr('best')} · ${records[g.level]}</small>`:''}
  <div class="row">${audioButtons()}${btn('guide',tr('waste'))}</div>`,homeBtn()+mapBtn()+btn('retry',tr('restart'),'retry','round')+btn('resume',tr('resume'),'play','gold'))
 }
-function celebration(){
- const colors=['#ffc418','#66dd52','#20cdf3','#ff6844','#fff4b1']
- return '<div class="confetti" aria-hidden="true">'+Array.from({length:32},(_,i)=>
-  `<i style="left:${(i*37)%101}%;background:${colors[i%5]};--drift:${(i%7-3)*3}vw;animation-delay:${i%9*.06}s"></i>`).join('')+'</div>'
-}
 function finish(){
  const n=rating(g),win=n>0
  const extra=spareBonus(g)
  g.points+=extra
- const {pb,newLevel,final,nextLevel}=recordResult(progress,g.level,n,g.points,g.collected)
+ const {pb,newLevel,final,nextLevel}=recordResult(progress,g.level,n,g.points,coneCount(g.collected))
  g.nextLevel=nextLevel
  if(win)save()
  fx(win?'win':'miss')
@@ -161,11 +158,11 @@ function finish(){
  else if(newLevel)summary=tr('unlocked')+' · '+levelTitle(g.level+1)
  else if(win)summary=levelTitle(g.level)
  const score=pb?tr('record'):tr('best')+' · '+records[g.level]
- panel('end',title,`${win?stars(n):''}<div class="stats"><span>${icon('target')}${g.hits}/${g.items.length}</span><span>${icon('trophy')}${g.points}</span>${g.collected?gelato:''}</div>
+ panel('end',title,`${win?stars(n):''}<div class="stats"><span>${icon('target')}${g.hits}/${g.items.length}</span><span>${icon('trophy')}${g.points}</span>${coneRow(coneCount(g.collected))}</div>
  <div class="summary">${extra?`<span class="savedBall">${ballIcon()} +${extra}</span>`:''}${summary}</div>${win?`<small>${score}</small>`:''}`,
  homeBtn()+(final?'':mapBtn())+btn('retry',tr('retry'),'retry',win?'round':'gold')+(win?final?btn('levels',tr('levels'),'map','gold'):btn('next',tr('next'),'play','gold'):''))
  if(win&&(n===3||final||(newLevel&&(g.level+1)%perScene===0))){
-  ui.insertAdjacentHTML('beforeend',celebration())
+  celebrate(ui)
  }
 }
 function start(level,retry=false){
@@ -173,7 +170,7 @@ function start(level,retry=false){
  landscape(stage.scene);theme(stage.scene+1)
  const introduce=!best[level]&&stage.xs.length>(stages[level-1]?.xs.length??0)
  const items=retry?g.items:deck(stage,trash,introduce)
- g={stage,level,items,hasBall:stage.blocks.length>0,ball:false,ballUsed:false,index:0,hits:0,phase:'aim',time:0,t:0,aim:[0,0],points:0,streak:0,perfect:false,collected:false,loaded:0}
+ g={stage,level,items,hasBall:stage.blocks.length>0,ball:false,ballUsed:false,index:0,hits:0,phase:'aim',time:0,t:0,aim:[0,0],points:0,streak:0,perfect:false,collected:0,loaded:0}
  showScene(true);hud(true)
 }
 function hud(intro=false,draw=true){
@@ -183,7 +180,7 @@ function hud(intro=false,draw=true){
  <span class="hud target ${g.hits>=g.stage.goal?'met':!canReachGoal(g)?'short':''}" aria-label="${tr('hits')}">${icon('target')} <span id="hits">${target()}</span></span>
  ${canSwap(g)?`<button data-id="swap" class="round swap ${g.ball?'gold':''}" aria-label="${g.ball?itemName(item):ballName()}" title="${ballLesson()}" aria-pressed="${g.ball}"><img src="${g.ball?item.url:beachBall}" alt=""></button>`:''}
  ${g.phase==='aim'&&!canReachGoal(g)?btn('retry',tr('retry'),'retry','round'):''}
- <i class="spacer"></i><span class="points">${g.collected?gelato:''}<b>${g.points}</b></span>
+ <i class="spacer"></i><span class="points">${coneRow(coneCount(g.collected))}<b>${g.points}</b></span>
  <span class="hud shots" aria-label="${tr('left')}">${icon('sling')} ${g.items.length-g.index}</span>
  ${fullscreen&&exitFullscreen?'<button class="round" data-id="fullscreen"></button>':''}</div>
  ${!g.level&&!g.index&&g.phase==='aim'?guideHand:''}
@@ -219,7 +216,7 @@ function feedback(){
   if(g.streak>=2)headline+=`<span class="combo">${tr('streak')} ×${g.streak}</span>`
  }else if(g.hit>=0)headline=binNames()[g.items[g.index].id]
  else if(g.hit===-2)headline=tr('blocked')
- document.querySelector('#msg').innerHTML=`<div class="center feedback ${g.correct||g.ball&&g.cleared?'':g.hit>=0?'bad rejected':'bad'}">${headline}${g.correct?`<strong>${g.bonus?gelato:''}+${g.earned}</strong>`:''}</div>`
+ document.querySelector('#msg').innerHTML=`<div class="center feedback ${g.correct||g.ball&&g.cleared?'':g.hit>=0?'bad rejected':'bad'}">${headline}${g.correct?`<strong>${coneRow(g.bonus)}+${g.earned}</strong>`:''}</div>`
 }
 function fire(){
  drag=null
@@ -285,7 +282,7 @@ function land(){
  hits.textContent=target()
  if(g.hits>=g.stage.goal)hits.parentElement.classList.add('met')
  if(g.hits===g.stage.goal)hits.parentElement.classList.add('pop')
- document.querySelector('.points').innerHTML=(g.collected?gelato:'')+'<b>'+g.points+'</b>'
+ document.querySelector('.points').innerHTML=coneRow(coneCount(g.collected))+'<b>'+g.points+'</b>'
  fx(g.perfect?'perfect':'hit')
  }
  feedback()
