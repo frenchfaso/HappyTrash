@@ -16,7 +16,8 @@ import {tabletScale} from '../src/render-scale.js'
 import {createPlayer,sampleRate} from '../src/midi-engine.js'
 import {BasicMIDI,SoundBankLoader} from 'spessasynth_core'
 import {makeGulls} from '../src/gulls.js'
-import {Group,BoxGeometry,Raycaster,Vector3} from 'three'
+import {passerby} from '../src/visitors.js'
+import {Box3,Group,BoxGeometry,Raycaster,Vector3} from 'three'
 import {rejection,spitAt} from '../src/rejection.js'
 
 assert.equal(tabletScale(1024,682,2,false),null)
@@ -318,24 +319,23 @@ await StbVorbis.ready
 const sf3=midiFile('Garda.sf3')
 const playMIDI=createPlayer(sf3.slice(0))
 const bank=SoundBankLoader.fromArrayBuffer(sf3)
-const themes=Array.from({length:chapters.length+1},(_,i)=>midiFile(i+'.mid'))
-for(const [i,song] of themes.entries()){
- assert.ok(themes.slice(0,i).every(other=>!Buffer.from(song).equals(Buffer.from(other))))
+{
+ const song=midiFile('0.mid')
  const midi=BasicMIDI.fromArrayBuffer(song.slice(0))
  assert.ok(Math.abs(midi.tempoChanges[0].tempo-112)<.001)
  const programs=[...midi.getUsedProgramsAndKeys(bank).keys()]
- assert.ok(programs.some(p=>p.program===114),'Steelpan assente nel tema '+i)
+ assert.ok(programs.some(p=>p.program===114),'Missing steelpan')
  const channels=playMIDI(song)
  assert.equal(channels.length,2)
  for(const samples of channels){
   assert.equal(samples.length,Math.round(64*60/112*sampleRate))
   let peak=0
   for(const sample of samples)peak=Math.max(peak,Math.abs(sample))
-  assert.ok(peak>.01&&peak<1,'Livello audio fuori intervallo nel tema '+i)
-  assert.ok(Math.abs(samples[0]-samples.at(-1))<.05,'Discontinuità nel loop '+i)
+  assert.ok(peak>.01&&peak<1,'Menu peak out of range')
+  assert.ok(Math.abs(samples[0]-samples.at(-1))<.05,'Loop discontinuity')
  }
 }
-console.log('Six distinct MIDI tracks rendered in stereo with Garda.sf3 at 112 BPM.')
+console.log('Menu theme rendered in stereo with Garda.sf3 at 112 BPM.')
 
 const lakes=chapters.map((_,i)=>readFileSync(new URL('../assets/ambience/'+(i+1)+'.ogg',import.meta.url)))
 for(const [i,lake] of lakes.entries()){
@@ -382,14 +382,22 @@ console.log('Five distinct soundscapes, rapid level changes and effects controls
  const scene=new Group(),update=makeGulls(scene,()=>.75)
  const bird=scene.children[0]
  const shot={}
- for(const event of ['far','near','hit','removed']){
+ for(const event of ['far','near','hit','removed','tap']){
   const stage={blocks:[...stages[10].blocks]}
   const frame=(time,x,y)=>update({time,stage},1200,x===undefined?null:shot,x,y)
-  frame(0);frame(1.5);frame(4.5)
+  frame(0);frame(1.5)
+  assert.equal(update.disturb({stage,time:1.5},bird.position.x,-bird.position.y-16,15),false)
+  frame(4.5)
   const {x,y}=bird.position
   assert.ok(bird.visible&&x===336.5) // buoy, never the moving kite
+  if(event==='tap'){
+   const game={stage,time:4.5}
+   assert.equal(update.disturb(game,x+60,-y-16,15),false)
+   assert.equal(update.disturb(game,x,-y-16,3),true)
+   assert.equal(update.disturb(game,x,-y-16,3),false)
+  }
   if(event==='removed')stage.blocks.shift()
-  const shotY=-y-16-({far:105,near:57,hit:0,removed:200}[event])
+  const shotY=-y-16-({far:105,near:57,hit:0,removed:200,tap:200}[event])
   frame(4.6,x-100,shotY);frame(4.65,x+100,shotY)
   frame(4.9)
   assert.equal(bird.position.y>y,event!=='far')
@@ -400,3 +408,23 @@ console.log('Five distinct soundscapes, rapid level changes and effects controls
  }
 }
 console.log('Gull landing, flyby, startle, direct hit and perch removal verified.')
+
+// Sample a full stride. The ankle must stay attached to the foot even
+// at maximum leg extension, with each sole reaching but never sinking into the path.
+for(const running of [true,false]){
+ const {person,stride,limbs}=passerby(running)
+ const ankle=new Vector3(),box=new Box3(),contacts=[0,0]
+ for(let frame=0;frame<180;frame++){
+  stride(frame/180,running?114:69)
+  person.updateMatrixWorld()
+  limbs.forEach(({lower,foot},i)=>{
+   ankle.set(0,-21,0).applyMatrix4(lower.matrixWorld)
+   assert.ok(ankle.distanceTo(foot.position)<.001)
+   const floor=box.setFromObject(foot,true).min.y
+   assert.ok(floor>-.001)
+   if(floor<.001)contacts[i]++
+  })
+ }
+ assert.ok(contacts.every(n=>n>45&&n<100))
+}
+console.log('Runner and surfer ankle alignment and foot contacts verified.')

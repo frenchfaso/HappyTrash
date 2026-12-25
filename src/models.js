@@ -588,6 +588,14 @@ export function gelatoModel(){
  for(const [x,y,z,c] of [[-7,5,0,0x68df99],[7,5,1,0xffdf83],[0,16,0,0xff5488]]){
   sphere(g,c,x,y,z,9.3,9,9,.95)
   sphere(g,0xfff8dd,x-3.5,y+4,z+6.9,2.1,1.16,.5,0).rotation.z=.62
+  // Small folds, drips and contrasting sprinkles on the camera-facing side.
+  for(let j=0;j<3;j++){
+   const dx=4*j-4
+   piece(g,new T.SphereGeometry(1,8,6).scale(2.45,j===1?3.5:2,2),c,x+dx,y-6,z+5,0)
+   const dy=j===1?4:-1
+   const sugar=piece(g,new T.BoxGeometry(1.1,3,1.3),[0xfffaf0,0x793744,0xffb019][j],x+dx+1,y+dy,z+7.86,0)
+   sugar.rotation.z=.51-j*.85
+  }
  }
  return g
 }

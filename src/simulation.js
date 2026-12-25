@@ -1,3 +1,4 @@
+import {spitAt} from './rejection.js'
 import {releaseDelay,trace,minPull} from './physics.js'
 import {recovery,scoreShot,nextShot} from './rules.js'
 
@@ -23,6 +24,7 @@ export function launch(g){
   g.phase='flight'
   g.t=-releaseDelay
   g.gelatoSound=g.collected
+  g.scoops=0
   return true
 }
 
@@ -35,7 +37,7 @@ export function advance(g,dt,events){
     if(!g.ball)for(let i=0;i<g.path.gelatoAt.length;i++){
       if(!(g.gelatoSound&(1<<i))&&g.t>=g.path.gelatoAt[i]){
         g.gelatoSound|=1<<i
-        events.gelato(i)
+        events.gelato(i,g.scoops++)
       }
     }
     if(g.t<g.path.t)return
@@ -45,7 +47,9 @@ export function advance(g,dt,events){
     scoreShot(g)
     events.land()
   }else if(g.phase==='result'){
+    const before=g.delay
     g.delay+=dt
+    if(g.hit>=0&&!g.correct&&before<spitAt&&g.delay>=spitAt)events.spit?.()
   }
   if(g.phase!=='result'||g.delay<recovery(g))return
   if(!g.ball&&g.index===g.items.length-1){

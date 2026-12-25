@@ -55,15 +55,23 @@ assert.deepEqual(moving.path,trace(moving.stage,38,90,moving.time))
 
 for(const fps of [15,30,60,90,120,144]){
   const g=makeGame(),seen=[]
-  const events={gelato:()=>seen.push('gelato'),land:()=>seen.push('land'),ready:()=>seen.push('ready'),finish:()=>seen.push('finish')}
+  const events={gelato:(_,order)=>seen.push(order),land:()=>seen.push('land'),ready:()=>seen.push('ready'),finish:()=>seen.push('finish')}
   launch(g)
   for(let i=0;i<fps*3;i++)advance(g,1/fps,events)
-  assert.deepEqual(seen,['gelato','gelato','gelato','land','ready'])
+  assert.deepEqual(seen,[0,1,2,'land','ready'])
   assert.equal(g.index,1)
   assert.equal(g.hits,1)
   assert.equal(g.points,1050) // precise hit + all three cones
   near(g.loaded,releaseDelay+shot.t+.96)
   near(g.time,3)
+  // Already collected cones must not skip the first sound in a new combo.
+  const wrong=makeGame(),tones=[]
+  wrong.collected=1
+  wrong.items=[{id:1},{id:1}]
+  launch(wrong)
+  const audio={...events,gelato:(_,order)=>tones.push(order),spit:()=>tones.push('spit')}
+  for(let i=0;i<fps*3;i++)advance(wrong,1/fps,audio)
+  assert.deepEqual(tones,[0,1,'spit'])
 }
 
 // Every successful catch must have a descending crossing. Cover shallow

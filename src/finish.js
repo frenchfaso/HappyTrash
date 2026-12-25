@@ -69,6 +69,13 @@ export function studioPaint(){
    ao=.78+.22*smoothstep(0.,15.,P.z);
    outgoingLight*=.92+.32*smoothstep(0.,65.,P.z);
  }
+ // Narrow lacquer edge and warm ground bounce keep saturated props
+ // legible against both the blue morning water and the evening sky.
+ if(surface==5||surface==6){
+   float lip=smoothstep(.72,.99,edge)*smoothstep(-.4,.42,N.y);
+   outgoingLight+=vec3(.39,.46,.54)*lip;
+   outgoingLight+=diffuseColor.rgb*vec3(.23,.095,.044)*max(0.,-N.y);
+ }
  float rim=edge*edge*(.23+.77*sky);
  vec3 softbox=vec3(.65,.86,1.)*sky*.045+vec3(1.,.97,.85)*(.12*pow(h,13.)+.73*pow(h,74.));
  softbox+=vec3(.75,.91,1.)*rim*.60;

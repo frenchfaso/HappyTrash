@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>Happy Trash • Offline audio check</title>
+<style>body{background:#102e48;color:#ebfcff;font:15px system-ui}pre{line-height:1.55}</style>
+<h2>Offline effects check</h2><pre>Rendering…</pre>
+<script type="module">
+import {createCues} from '../src/cues.js'
+const cases=[]
+for(const key of ['tap','pull','throw','hit','perfect','win','miss','spit']){
+ cases.push([key,(c,t)=>c.fx(key,0,t)])
+}
+for(let i=0;i<3;i++)cases.push(['cone '+(i+1),(c,t)=>c.fx('gelato',i,t)])
+for(const kind of ['post','board','ring','buoy','sail','kite','ground','wall']){
+ cases.push([kind,(c,t)=>c.impact(kind==='wall'?-3:-2,kind==='ground'?null:kind,1,850,t)])
+}
+for(let bin=0;bin<5;bin++)for(let item=0;item<5;item++){
+ cases.push(['bin '+bin+' item '+item,(c,t)=>{
+  c.impact(bin,null,item,920,t)
+  if(bin===item)c.fx('perfect',0,t)
+  else c.fx('spit',0,t+.46)
+ }])
+}
+cases.push(['fast combo',(c,t)=>{
+ for(let i=0;i<3;i++)c.fx('gelato',i,t+i*.09)
+ c.impact(1,null,1,990,t+.23)
+ c.fx('perfect',0,t+.23)
+}])
+const report=[]
+for(const rate of [44100,48000]){
+ const ac=new OfflineAudioContext(1,(cases.length+1)*rate,rate)
+ const c=createCues(ac)
+ c.enable(true)
+ c.fx('win',0,.04)
+ c.enable(false)
+ c.enable(true)
+ cases.forEach(([,run],i)=>run(c,i+1))
+ const data=(await ac.startRendering()).getChannelData(0)
+ const stats=cases.map(([name],i)=>{
+  let peak=0,sum=0
+  for(const sample of data.subarray((i+1)*rate,(i+2)*rate)){
+   peak=Math.max(peak,Math.abs(sample))
+   sum+=sample*sample
+  }
+  return {name,peak,rms:Math.sqrt(sum/rate)}
+ })
+ const ok=stats.every(({peak,rms})=>peak<.95&&rms>.001)&&data.subarray(0,rate).every(n=>n===0)
+ report.push(rate+' Hz · '+(ok?'PASS':'FAIL')+' · '+cases.length+' cases · max peak '+Math.max(...stats.map(s=>s.peak)).toFixed(3))
+ report.push(...stats.map(s=>s.name.padEnd(16)+'peak '+s.peak.toFixed(3)+'    RMS '+s.rms.toFixed(4)))
+}
+document.querySelector('pre').textContent=report.join('\n')
+</script></html>
