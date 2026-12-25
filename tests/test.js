@@ -115,15 +115,16 @@ assert.equal(rating({stage:stages[13],items:deck(stages[13],trash),hits:7}),1)
 // A partial trail can be finished across shots. Repeated and missed
 // crossings must never be banked twice.
 const partial={stage:stages[0],items:[trash[0]],index:0,hits:0,streak:0,points:0,collected:0}
-for(const [hit,times,count,mask] of [
- [0,[.1,Infinity,.5],2,5],
- [-1,[.1,.3,.5],0,5],
- [0,[.1,.3,.5],1,7],
- [0,[.1,.3,.5],0,7]
+for(const [hit,times,count,mask,earned] of [
+ [0,[.1,Infinity,.5],2,5,650],
+ [-1,[.1,.3,.5],0,5,0],
+ [0,[.1,.3,.5],1,7,350],
+ [0,[.1,.3,.5],0,7,175]
 ]){
  partial.path={hit,x:540,gelatoAt:times}
  scoreShot(partial)
  assert.equal(partial.bonus,count)
+ assert.equal(partial.earned,earned)
  assert.equal(partial.collected,mask)
 }
 const stored=restore({leaves:[1]})

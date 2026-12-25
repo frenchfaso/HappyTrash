@@ -36,6 +36,7 @@ export const chapters=[
 ]
 export const stages=chapters.flatMap((levels,scene)=>levels.map(stage=>({...stage,scene})))
 export const sparePoints=150
+export const gelatoPoints=[0,200,500,900]
 export const isPrecise=(stage,path)=>path.hit>=0&&Math.abs(path.x-stage.xs[path.hit])<=stage.w*.14
 export const canReachGoal=g=>g.hits+g.items.length-g.index>=g.stage.goal
 export const canSwap=g=>g.phase==='aim'&&!g.ballUsed&&g.stage.blocks.length>0
@@ -83,7 +84,7 @@ export function scoreShot(game){
  const crossed=game.correct?gelatoAt.reduce((mask,t,i)=>Number.isFinite(t)?mask|(1<<i):mask,0):0
  game.bonus=coneCount(crossed&~game.collected)
  game.collected|=crossed
- game.earned=game.correct?100+(game.perfect?50:0)+25*Math.min(4,game.streak-1)+200*game.bonus:0
+ game.earned=game.correct?100+(game.perfect?50:0)+25*Math.min(4,game.streak-1)+gelatoPoints[game.bonus]:0
  game.points+=game.earned
  if(game.correct)game.hits++
 }

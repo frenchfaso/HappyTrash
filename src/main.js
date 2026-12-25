@@ -12,7 +12,7 @@ import {beginDrag,updateDrag,clampAim} from './aim'
 import {impactSpeed} from './physics'
 import {render,showScene,menu3D,sampleFrame} from './scene'
 import {options,unlock,fx,theme,impact} from './audio'
-import {coneCount,sparePoints,spareBonus,canReachGoal,swapBall,canSwap,stages,deck,rating} from './rules'
+import {coneCount,gelatoPoints,sparePoints,spareBonus,canReachGoal,swapBall,canSwap,stages,deck,rating} from './rules'
 import {icon,btn,stars,route,guideHand} from './badges'
 
 const ui=document.querySelector('main'),world=document.querySelector('#world')
@@ -126,7 +126,7 @@ function help(){
  [icon('sling'),tr('pull')],
  [icon('target'),tr('sort')],
  [ballIcon(),ballLesson()],
- [gelato,tr('gelato')],
+ [gelato,tr('gelato').replace('%',gelatoPoints.slice(1).join(' / '))],
  [icon('star'),tr('stars')]]
  panel('help',tr('help'),`<div class="lessons">${parts.map(([pic,text])=>`<div><span>${pic}</span>${text}</div>`).join('')}</div><p class="keys">← ↑ ↓ → ${tr('aim')}　·　${tr('launch')}　·　Esc ${tr('pause')}</p>`,homeBtn()+btn('guide',tr('waste'))+playBtn())
 }
@@ -216,7 +216,11 @@ function feedback(){
   if(g.streak>=2)headline+=`<span class="combo">${tr('streak')} ×${g.streak}</span>`
  }else if(g.hit>=0)headline=binNames()[g.items[g.index].id]
  else if(g.hit===-2)headline=tr('blocked')
- document.querySelector('#msg').innerHTML=`<div class="center feedback ${g.correct||g.ball&&g.cleared?'':g.hit>=0?'bad rejected':'bad'}">${headline}${g.correct?`<strong>${coneRow(g.bonus)}+${g.earned}</strong>`:''}</div>`
+ const bonus=gelatoPoints[g.bonus]
+ const cones=bonus?`<span class="scoop${g.bonus>1?' multi':''}">${coneRow(g.bonus)}+${bonus}</span>`:''
+ const score=g.correct?`<strong>+${g.earned-bonus}${cones}</strong>`:''
+ const style=g.correct||g.ball&&g.cleared?'':g.hit>=0?'bad rejected':'bad'
+ document.querySelector('#msg').innerHTML=`<div class="center feedback ${style}">${headline}${score}</div>`
 }
 function fire(){
  drag=null

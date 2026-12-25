@@ -61,7 +61,7 @@ for(const fps of [15,30,60,90,120,144]){
   assert.deepEqual(seen,['gelato','gelato','gelato','land','ready'])
   assert.equal(g.index,1)
   assert.equal(g.hits,1)
-  assert.equal(g.points,750)
+  assert.equal(g.points,1050) // precise hit + all three cones
   near(g.loaded,releaseDelay+shot.t+.96)
   near(g.time,3)
 }

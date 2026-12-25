@@ -111,6 +111,9 @@ button svg{filter:drop-shadow(0 .08em #0736534d)}
 @keyframes arrive{0%,100%{opacity:0;transform:translateY(-15px)}17%,72%{opacity:1;transform:none}}
 .feedback{top:26%;width:max-content;max-width:94cqw;font:400 min(6cqh,8cqw)/1.07 var(--title);rotate:-5deg;color:#ffed6b;-webkit-text-stroke:.15em var(--ink);paint-order:stroke;filter:drop-shadow(0 .09em var(--ink));animation:enter .19s}
 .feedback strong{display:flex;align-items:center;justify-content:center;gap:.14em;font-size:1.19em;font-weight:400;color:white;paint-order:stroke}
+.scoop{display:inline-flex;align-items:center;gap:.1em;margin-left:.23em;paint-order:stroke;color:#ffed6b}
+.scoop.multi{animation:scoop .36s ease-out;transform-origin:center left}
+@keyframes scoop{0%{transform:scale(.7)}60%{transform:scale(1.16) rotate(4deg)}}
 .bad{color:#ffe7c2}
 .rejected{top:9%;font-size:min(4.6cqh,4cqw);rotate:-3deg}
 .guide{position:absolute;left:calc(50% - min(30.5vw,61dvh));top:calc(82.4% - min(10.58vw,21.17dvh));width:min(9.17vw,18.33dvh);height:auto;filter:drop-shadow(0 2px 0 #102e5073);animation:pull 1.9s ease infinite}
